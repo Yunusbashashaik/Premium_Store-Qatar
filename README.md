@@ -1,3 +1,5 @@
+> **MySQL production update:** Start with [MYSQL-DEPLOYMENT.md](MYSQL-DEPLOYMENT.md). Production `npm start` now requires MySQL and persistent upload storage. The SQLite/GitHub auto-sync instructions below describe the retained legacy implementation, not the current production setup. Do not configure catalog restore or sync for the MySQL deployment.
+
 ---
 published: false
 ---

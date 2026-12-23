@@ -1,8 +1,4 @@
-/**
- * GoDaddy / cPanel Application Manager startup file.
- * Set "Application startup file" to app.js
- */
-import { app, startServer } from "./server/src/index.js";
-
-export default app;
-startServer();
+/** Production entry point. MySQL configuration is mandatory; fail rather than reset data. */
+import { startServer } from './server/src/mysql/app.js';
+try { await startServer(); }
+catch (error) { console.error('Startup failed:', error.message); process.exitCode = 1; }

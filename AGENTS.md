@@ -1,3 +1,9 @@
+# Current MySQL production implementation
+
+Production starts through `app.js` → `server/src/mysql/app.js`. MySQL is authoritative. Never restore/seed from repository snapshots on startup or enable automatic GitHub catalog sync. `npm run db:setup -- <export>` is an explicit one-time initialization. Read `MYSQL-DEPLOYMENT.md` for environment variables and schema. Admin-managed data must survive restarts, redeploys and deletions. Preserve transactional imports and fail startup on database errors.
+
+Run `npm run lint`, `npm run build`, `npm test`. The MySQL integration test requires TEST_MYSQL=1 and a disposable DB_NAME ending in `_test`; the GitHub Actions workflow supplies an isolated service. Never run destructive tests against customer databases. Files below document the retained legacy SQLite implementation only; they do not override these current production instructions.
+
 # AGENTS.md
 
 ## Cursor Cloud specific instructions

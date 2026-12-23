@@ -1,4 +1,4 @@
-import { SERVICES } from "../data/catalog.js";
+
 
 
 function trimSlash(value) {
@@ -339,8 +339,8 @@ export function getCachedPublicSettings() {
 
 export function getCachedPublicServices() {
   const cached = readLiveCache(LIVE_SERVICES_KEY);
-  if (Array.isArray(cached) && cached.length) return cached;
-  return SERVICES.map((service) => ({ ...service }));
+  if (Array.isArray(cached)) return cached;
+  return [];
 }
 
 export function rememberLiveServices(services) {
@@ -360,8 +360,8 @@ export async function fetchPublicServices() {
     }
   }
   const cached = readLiveCache(LIVE_SERVICES_KEY);
-  if (Array.isArray(cached) && cached.length) return cached;
-  return SERVICES.map((service) => ({ ...service }));
+  if (Array.isArray(cached)) return cached;
+  return [];
 }
 
 export function rememberLiveSettings(settings) {
