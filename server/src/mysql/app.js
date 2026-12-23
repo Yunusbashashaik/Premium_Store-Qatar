@@ -6,7 +6,7 @@ import fs from 'node:fs/promises';
 import { randomUUID, randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createPool, createSchema, transaction, listServices, getService, saveService, getSettings, putSettings, validateService, validateSettings } from './store.js';
-import { verifyPassword } from './auth.js';
+import { verifyPassword, hashPassword } from './auth.js';
 import { isExpiredOffer } from '../../../shared/offers.js';
 import { translateEnglishToArabic } from '../services/translate.js';
 import { sendComplaintEmail } from '../services/mail.js';
@@ -185,6 +185,22 @@ export async function startServer() {
   try {
     await createSchema(pool);
     const app = await createApp(pool, process.env.DATA_DIR);
+    // Bootstrap the first admin only; never reset an existing account on restart.
+    const lock = await pool.getConnection();
+    try {
+      const [locks] = await lock.execute('SELECT GET_LOCK(?, 30) AS acquired', ['premium-store-qatar-admin-bootstrap']);
+      if (Number(locks[0].acquired) !== 1) throw new Error('Unable to acquire admin initialization lock.');
+      const [rows] = await lock.query('SELECT COUNT(*) AS n FROM admin_users');
+      if (!Number(rows[0].n)) {
+        const username = process.env.ADMIN_USERNAME;
+        if (!username || username.length > 100) throw new Error('Set ADMIN_USERNAME (maximum 100 characters).');
+        const passwordHash = await hashPassword(process.env.ADMIN_PASSWORD);
+        await lock.execute('INSERT INTO admin_users (username,password_hash) VALUES (?,?)', [username, passwordHash]);
+      }
+    } finally {
+      try { await lock.execute('SELECT RELEASE_LOCK(?)', ['premium-store-qatar-admin-bootstrap']); }
+      finally { lock.release(); }
+    }
     if (typeof globalThis.PhusionPassenger !== 'undefined') {
       globalThis.PhusionPassenger.configure({ autoInstall: false }); app.listen('passenger');
     } else app.listen(Number(process.env.PORT) || 3001, process.env.HOST || '0.0.0.0');
