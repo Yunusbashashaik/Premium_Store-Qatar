@@ -5,7 +5,7 @@ import path from 'node:path';
 import fs from 'node:fs/promises';
 import { randomUUID, randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { createPool, createSchema, transaction, listServices, getService, saveService, getSettings, putSettings, validateService, validateSettings } from './store.js';
+import { createPool, createSchema, transaction, listServices, serviceFromRow, getService, saveService, getSettings, putSettings, validateService, validateSettings } from './store.js';
 import { verifyPassword, hashPassword } from './auth.js';
 import { isExpiredOffer } from '../../../shared/offers.js';
 import { translateEnglishToArabic } from '../services/translate.js';
@@ -79,7 +79,16 @@ export async function createApp(pool, dataDir) {
   }));
   app.use('/api/admin', auth);
   app.get('/api/admin/me', (_req, res) => res.json({ ok: true, role: 'admin' }));
-  app.get('/api/services', wrap(async (_req, res) => res.json({ services: (await listServices(pool)).filter(s => !isExpiredOffer(s)) })));
+  // Public catalog metadata only: fetch uploaded images separately through the existing image endpoint.
+  const publicServices = async () => {
+    const [rows] = await pool.query('SELECT id, icon, accent, type_en, type_ar, name_en, name_ar, description_en, description_ar, image_url, sort_order, price_month, price_year, out_of_stock, offer_type, offer_expires_at, image_blob IS NOT NULL AS has_blob FROM services ORDER BY sort_order, name_en');
+    return rows.map(row => ({
+      ...serviceFromRow(row),
+      hasCustomImage: Boolean(row.image_url || row.has_blob),
+      imageSrc: row.has_blob ? '/api/services/' + encodeURIComponent(row.id) + '/image' : null
+    })).filter(s => !isExpiredOffer(s));
+  };
+  app.get('/api/services', wrap(async (_req, res) => res.json({ services: await publicServices() })));
   app.get('/api/admin/services', wrap(async (_req, res) => res.json({ services: await listServices(pool) })));
   app.get('/api/settings', wrap(async (_req, res) => res.json({ settings: await getSettings(pool) })));
   app.get('/api/admin/settings', wrap(async (_req, res) => res.json({ settings: await getSettings(pool) })));
@@ -170,8 +179,19 @@ export async function createApp(pool, dataDir) {
     sendImage(res, bytes);
   }));
   app.use('/api', (_req, res) => res.status(404).json({ error: 'API route not found.' }));
-  app.use(express.static(path.join(root, 'client/dist')));
-  app.get('*', (_req, res) => res.sendFile(path.join(root, 'client/dist/index.html')));
+  const dist = path.join(root, 'client/dist');
+  const sendPage = wrap(async (_req, res) => {
+    const html = await fs.readFile(path.join(dist, 'index.html'), 'utf8');
+    let catalog = null;
+    try { catalog = await publicServices(); }
+    catch (error) { console.error('Initial catalog unavailable:', error.code || error.name); }
+    const json = JSON.stringify(catalog).replace(/</g, '\\u003c');
+    const bootstrap = '<script type="application/json" id="initial-public-catalog">' + json + '</script>';
+    res.set('Cache-Control', 'no-store').type('html').send(html.replace('<head>', () => '<head>' + bootstrap));
+  });
+  app.get(['/', '/index.html'], sendPage);
+  app.use(express.static(dist, { index: false }));
+  app.get('*', sendPage);
   app.use((error, _req, res, _next) => {
     const status = error.status || (error instanceof multer.MulterError ? 400 : 500);
     if (status === 500) console.error('API operation failed:', error.code || error.name);
