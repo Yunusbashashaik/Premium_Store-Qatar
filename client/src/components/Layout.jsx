@@ -406,7 +406,7 @@ export default function Layout({ lang, setLang, t }) {
 
       <Outlet />
 
-      <footer className="site-footer" data-reveal>
+      <footer className="site-footer">
         <div className="container footer-grid footer-grid--compact">
           <div className="footer-brand-block">
             <strong className="footer-brand">
@@ -416,18 +416,17 @@ export default function Layout({ lang, setLang, t }) {
               <span>
                 {t.ownedManagedBy} {ownerNames}
               </span>
-              {whatsappNumbers.map((num) => (
-                <span key={num}>
-                  <span className="footer-meta-sep" aria-hidden="true">
-                    ·
+              <span style={{ display: "flex", flexWrap: "wrap", gap: "0.25rem 0.5rem", flexBasis: "100%" }}>
+                <span>Mobile No.:</span>
+                {whatsappNumbers.map((num, index) => (
+                  <span key={num} style={{ whiteSpace: "nowrap" }}>
+                    {index > 0 ? "· " : ""}{formatWhatsAppDisplay(num)}
                   </span>
-                  <span>{formatWhatsAppDisplay(num)}</span>
-                </span>
-              ))}
-              <span className="footer-meta-sep" aria-hidden="true">
-                |
+                ))}
               </span>
-              <a href={`mailto:${complaintEmail}`}>{complaintEmail}</a>
+              <span style={{ display: "block", flexBasis: "100%", whiteSpace: "nowrap", fontSize: "min(0.9rem, 3.5vw)" }}>
+                Email Id: <a href={`mailto:${complaintEmail}`}>{complaintEmail}</a>
+              </span>
             </p>
           </div>
         </div>
