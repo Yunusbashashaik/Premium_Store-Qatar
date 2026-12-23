@@ -3,14 +3,21 @@ import CatalogSearch from "../components/CatalogSearch.jsx";
 import ServicesSection from "../components/ServicesSection.jsx";
 import { UiIcon } from "../components/UiIcon.jsx";
 import ViewPlansModal from "../components/ViewPlansModal.jsx";
-import { fetchServices, filterServices } from "../data/catalog.js";
-import { getCachedPublicServices } from "../lib/adminApi.js";
+import { filterServices } from "../data/catalog.js";
+import { rememberLiveServices } from "../lib/adminApi.js";
 import { wallpaperUrl } from "../data/serviceImages.js";
 import { filterPublicServices } from "@shared/offers.js";
 
+function initialServices() {
+  try {
+    const data = JSON.parse(document.getElementById("initial-public-catalog")?.textContent || "null");
+    return Array.isArray(data) ? data : null;
+  } catch { return null; }
+}
+
 export default function HomePage({ lang, t }) {
   const [services, setServices] = useState(
-    () => getCachedPublicServices(),
+    () => initialServices(),
   );
   const [loadError, setLoadError] = useState("");
   const [plansService, setPlansService] = useState(null);
@@ -19,7 +26,7 @@ export default function HomePage({ lang, t }) {
   const wallpaper = wallpaperUrl();
 
   const visibleServices = useMemo(
-    () => filterServices(filterPublicServices(services), searchQuery),
+    () => filterServices(filterPublicServices(services || []), searchQuery),
     [services, searchQuery],
   );
 
@@ -33,7 +40,9 @@ export default function HomePage({ lang, t }) {
 
   useEffect(() => {
     let cancelled = false;
+    let revision = 0;
     const load = (event) => {
+      const request = ++revision;
       const fromEvent = event?.detail?.services;
       if (Array.isArray(fromEvent)) {
         if (!cancelled) {
@@ -42,15 +51,24 @@ export default function HomePage({ lang, t }) {
         }
         return;
       }
-      fetchServices()
+      fetch("/api/services", { cache: "no-store" })
+        .then(async response => {
+          if (!response.ok) throw new Error("Catalog request failed");
+          const data = await response.json();
+          if (!Array.isArray(data.services)) throw new Error("Invalid catalog response");
+          return data.services;
+        })
         .then((list) => {
           if (!cancelled) {
+            if (request !== revision) return;
+            rememberLiveServices(list);
             setServices(list);
             setLoadError("");
           }
         })
         .catch(() => {
           if (!cancelled) {
+            if (request !== revision) return;
             setLoadError(t.servicesLoadFallback);
           }
         });
@@ -176,7 +194,7 @@ export default function HomePage({ lang, t }) {
             />
           </div>
             {loadError ? <p className="catalog-note">{loadError}</p> : null}
-            {!filterPublicServices(services).length ? (
+            {services === null ? null : !filterPublicServices(services || []).length ? (
             <p className="catalog-empty">{t.catalogEmpty}</p>
           ) : searchQuery.trim() && !visibleServices.length ? (
             <p className="catalog-empty">{t.searchEmpty}</p>
