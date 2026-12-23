@@ -204,6 +204,20 @@ export async function startServer() {
     if (typeof globalThis.PhusionPassenger !== 'undefined') {
       globalThis.PhusionPassenger.configure({ autoInstall: false }); app.listen('passenger');
     } else app.listen(Number(process.env.PORT) || 3001, process.env.HOST || '0.0.0.0');
+    // Read-only diagnostics in hosting logs; never expose credentials or customer data.
+    try {
+      const [identity] = await pool.query('SELECT DATABASE() AS database_name, @@hostname AS server_hostname, @@port AS server_port, VERSION() AS server_version');
+      const [tables] = await pool.query('SELECT TABLE_NAME AS table_name FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() ORDER BY TABLE_NAME');
+      const [counts] = await pool.query('SELECT COUNT(*) AS service_count FROM services');
+      console.log('Qatar database diagnostic:', JSON.stringify({
+        configuredHost: process.env.DB_HOST,
+        ...identity[0],
+        tables: tables.map(row => row.table_name),
+        serviceCount: Number(counts[0].service_count)
+      }));
+    } catch (error) {
+      console.warn('Qatar database diagnostic unavailable:', error.code || error.name);
+    }
     console.log('Premium Store started with MySQL; automatic catalog imports disabled.');
     return app;
   } catch (error) { await pool.end(); throw error; }
