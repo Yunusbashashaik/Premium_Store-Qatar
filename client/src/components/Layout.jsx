@@ -431,8 +431,39 @@ export default function Layout({ lang, setLang, t }) {
           </div>
           <div style={{ textAlign: "center", marginInlineStart: "auto", marginInlineEnd: "auto", flex: "0 0 auto" }}>
             <div>Designed &amp; Developed by</div>
-            <strong style={{ color: "#f0d78c" }}>Yunusbasha Shaik</strong>
-            <div>Developer</div>
+            <style>{`
+              @keyframes footerDeveloperTyping {
+                0% { width: 0; }
+                55%, 85% { width: 16ch; }
+                100% { width: 0; }
+              }
+              @keyframes footerDeveloperBlink {
+                50% { border-color: transparent; }
+              }
+              .footer-developer-name {
+                display: block;
+                box-sizing: content-box;
+                font-family: monospace;
+                font-size: clamp(18px, 2vw, 26px);
+                font-weight: 600;
+                color: #f0d78c;
+                white-space: nowrap;
+                overflow: hidden;
+                border-right: 2px solid #d4af37;
+                width: 16ch;
+                margin: 0.4rem 0;
+                animation: footerDeveloperTyping 5s steps(16, end) infinite, footerDeveloperBlink 0.7s step-end infinite;
+              }
+              @media (prefers-reduced-motion: reduce) {
+                .footer-developer-name { animation: none; width: 16ch; border-right: 0; }
+              }
+            `}</style>
+            <div style={{ width: "max-content", margin: "0 auto" }}>
+              <div style={{ width: "16ch", boxSizing: "content-box", paddingInlineEnd: "2px", fontFamily: "monospace", fontSize: "clamp(18px, 2vw, 26px)", fontWeight: 600 }}>
+                <strong className="footer-developer-name">Yunusbasha Shaik</strong>
+              </div>
+            </div>
+            <div>Developer <span aria-hidden="true" style={{ color: "#d4af37", fontFamily: "monospace", fontWeight: 700 }}>&lt;/&gt;</span></div>
           </div>
         </div>
       </footer>
