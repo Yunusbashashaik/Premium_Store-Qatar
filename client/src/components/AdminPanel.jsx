@@ -1,3 +1,4 @@
+import ComplaintManager from "./ComplaintManager.jsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import GlassModal from "./GlassModal.jsx";
 import {
@@ -10,7 +11,6 @@ import {
   adminLogin,
   adminSaveService,
   adminSaveSettings,
-  adminSyncCatalog,
   adminTranslate,
   adminValidateSession,
   notifyServicesUpdated,
@@ -494,22 +494,6 @@ export default function AdminPanel({ open, onClose, t }) {
     }
   };
 
-  const onSyncGithubCatalog = async () => {
-    setBusy(true);
-    setError("");
-    try {
-      await adminSyncCatalog(token);
-      cacheRef.current.services = null;
-      const { list, settings } = await prefetch(token);
-      notifyServicesUpdated(list);
-      setSettingsDraft(toSettingsDraft(settings));
-      showToast(t.adminSyncedGithub);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const onImportCatalogFile = async (event) => {
     const file = event.target.files?.[0];
@@ -708,6 +692,7 @@ export default function AdminPanel({ open, onClose, t }) {
           </header>
 
           <div className="admin-fs-body">
+            {view === "complaints" && <ComplaintManager token={token} onBack={() => setView("dashboard")} />}
             {view === "dashboard" ? (
               <div className="admin-dashboard">
                 <p className="admin-lead">{t.adminDashboardLead}</p>
@@ -734,13 +719,8 @@ export default function AdminPanel({ open, onClose, t }) {
                   >
                     {t.adminImportCatalog}
                   </button>
-                  <button
-                    type="button"
-                    className="btn btn-ghost admin-dash-card"
-                    onClick={onSyncGithubCatalog}
-                    disabled={busy}
-                  >
-                    {t.adminSyncGithubCatalog}
+                  <button type="button" className="btn btn-ghost admin-dash-card" onClick={() => setView("complaints")}>
+                    Manage complaints
                   </button>
                   <input
                     ref={importInputRef}

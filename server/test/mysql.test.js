@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import request from 'supertest';
+import { createPool, createSchema, validateService, validateSettings, getSettings } from '../src/mysql/store.js';
+import { createApp, importState } from '../src/mysql/app.js';
+import { hashPassword, verifyPassword } from '../src/mysql/auth.js';
+
+test('MySQL configuration fails closed instead of falling back to JSON', () => {
+  assert.throws(() => createPool({}), /DB_HOST/);
+});
+test('prices, Arabic content, offers and settings validate before writing', () => {
+  assert.throws(() => validateService({ nameEn: 'Test', prices: { month: -1, year: 2 } }), /prices/);
+  assert.throws(() => validateService({ nameEn: 'Test', prices: { month: 1, year: 2 }, offerType: 'eid' }), /expiry/);
+  const s = validateService({ nameEn: 'Test', nameAr: 'اختبار', prices: { month: 1.125, year: 15 } });
+  assert.equal(s.nameAr, 'اختبار'); assert.equal(s.prices.month, 1.125);
+  assert.throws(() => validateSettings({ complaintEmail: 'invalid', aboutEn: 'Must not partially save' }), /email/);
+  assert.throws(() => validateSettings({ socialLinks: { instagram: 'javascript:alert(1)' } }), /http/);
+});
+test('database admin credentials are hashed and verify correctly', async () => {
+  const hash = await hashPassword('test-only-password-123');
+  assert.equal(await verifyPassword('test-only-password-123', hash), true);
+  assert.equal(await verifyPassword('incorrect-password', hash), false);
+  assert.equal(await verifyPassword('anything', 'invalid'), false);
+});
+
+test('MySQL end-to-end: edits, deletion, images, import rollback, complaint resolution and restart', { skip: process.env.TEST_MYSQL !== '1' }, async () => {
+  assert.match(process.env.DB_NAME || '', /_test$/, 'Integration test must use a disposable database ending in _test.');
+  const pool = createPool();
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'premium-mysql-'));
+  let app;
+  try {
+    await createSchema(pool);
+    for (const table of ['services', 'settings', 'complaints', 'admin_users']) await pool.query(`DELETE FROM ${table}`);
+    await pool.execute('INSERT INTO admin_users (username,password_hash) VALUES (?,?)', ['testadmin', await hashPassword('test-only-password-123')]);
+    app = await createApp(pool, dir);
+    const login = async () => (await request(app).post('/api/admin/login').send({ username: 'testadmin', password: 'test-only-password-123' }).expect(200)).body.token;
+    const token = await login(); const auth = { Authorization: `Bearer ${token}` };
+    await request(app).put('/api/admin/settings').send({ aboutEn: 'Unauthorized' }).expect(401);
+    const created = await request(app).post('/api/admin/services').set(auth).send({ nameEn: 'Custom', nameAr: 'اختبار', prices: { month: 7.125, year: 77 } }).expect(201);
+    const id = created.body.service.id;
+    await request(app).put(`/api/admin/services/${id}`).set(auth).send({ prices: { month: 11, year: 111 }, offerType: 'special', offerExpiresAt: '2099-01-01T00:00:00Z' }).expect(200);
+    const png = Buffer.from('89504e470d0a1a0a00000000', 'hex');
+    const uploaded = await request(app).put(`/api/admin/services/${id}`).set(auth).attach('image', png, { filename: 'image.png', contentType: 'image/png' }).expect(200);
+    await request(app).get(uploaded.body.service.imageUrl).expect(200);
+    // Even loss of the local image copy does not lose uploaded service artwork.
+    await fs.rm(path.join(dir, 'uploads'), { recursive: true });
+    await request(app).get(uploaded.body.service.imageUrl).expect('Content-Type', /image\/png/).expect(200);
+    await request(app).put('/api/admin/settings').set(auth).send({ aboutEn: 'Saved text', complaintEmail: 'test@example.com', whatsappNumbers: ['+97412345678'], socialLinks: { instagram: 'https://instagram.com/test' } }).expect(200);
+    await request(app).put('/api/admin/settings').set(auth).send({ aboutEn: 'Bad partial write', complaintEmail: 'invalid' }).expect(400);
+    assert.equal((await getSettings(pool)).aboutEn, 'Saved text');
+    await request(app).post('/api/admin/catalog/sync').set(auth).expect(409);
+    const snapshot = (await request(app).get('/api/admin/state').set(auth).expect(200)).body;
+    assert.equal(snapshot.services[0].prices.month, 11); assert.ok(snapshot.services[0].imageBase64);
+    const invalid = structuredClone(snapshot); invalid.services.push({ ...invalid.services[0] });
+    await request(app).post('/api/admin/state').set(auth).send(invalid).expect(400);
+    assert.equal((await request(app).get('/api/services')).body.services.length, 1);
+    // Failure after DELETE and an earlier INSERT must roll the whole import back.
+    const rollback = structuredClone(snapshot);
+    rollback.services.push({ ...rollback.services[0], id: 'too-long', descriptionEn: 'x'.repeat(70000) });
+    await assert.rejects(() => importState(pool, rollback));
+    assert.equal((await request(app).get('/api/services')).body.services.length, 1);
+    await request(app).post('/api/admin/state').set(auth).send(snapshot).expect(200);
+    const complaint = await request(app).post('/api/complaints').field('fullName', 'Customer').field('phone', '12345').field('subject', 'Help').field('details', 'Test complaint').attach('screenshot', png, { filename: 'screen.png', contentType: 'image/png' }).expect(200);
+    const ticketId = complaint.body.ticketId;
+    await request(app).get(`/api/admin/complaints/${ticketId}/screenshot`).expect(401);
+    await request(app).put(`/api/admin/complaints/${ticketId}`).set(auth).send({ status: 'resolved', adminNote: 'Done' }).expect(200);
+    app.locals.cleanup();
+    await createSchema(pool); // Simulate a redeploy: schema is idempotent and no imports run.
+    app = await createApp(pool, dir);
+    const freshAuth = { Authorization: `Bearer ${await login()}` };
+    const live = (await request(app).get('/api/services').expect(200)).body.services;
+    assert.equal(live[0].prices.month, 11); assert.equal(live[0].nameAr, 'اختبار');
+    assert.equal((await request(app).get('/api/settings')).body.settings.aboutEn, 'Saved text');
+    const complaints = (await request(app).get('/api/admin/complaints').set(freshAuth).expect(200)).body.complaints;
+    assert.equal(complaints[0].status, 'resolved'); assert.equal(complaints[0].admin_note, 'Done');
+    await request(app).get(`/api/admin/complaints/${ticketId}/screenshot`).set(freshAuth).expect(200);
+    await request(app).delete(`/api/admin/services/${id}`).set(freshAuth).expect(200);
+    app.locals.cleanup(); app = await createApp(pool, dir);
+    assert.deepEqual((await request(app).get('/api/services')).body.services, []);
+  } finally { app?.locals.cleanup(); await pool.end(); await fs.rm(dir, { recursive: true, force: true }); }
+});
