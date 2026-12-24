@@ -26,8 +26,18 @@ export function SettingsProvider({ children }) {
     const onUpdate = () => {
       refreshSettings();
     };
+    // Refresh open storefronts as well as the admin's own tab.
+    const poll = () => {
+      if (!document.hidden) refreshSettings();
+    };
+    const interval = window.setInterval(poll, 30000);
+    document.addEventListener("visibilitychange", poll);
     window.addEventListener("gs:settings-updated", onUpdate);
-    return () => window.removeEventListener("gs:settings-updated", onUpdate);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", poll);
+      window.removeEventListener("gs:settings-updated", onUpdate);
+    };
   }, [refreshSettings]);
 
   const value = useMemo(

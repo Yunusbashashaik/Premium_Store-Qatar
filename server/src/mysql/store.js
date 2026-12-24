@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import mysql from 'mysql2/promise';
 import { DEFAULT_SETTINGS } from '../config/defaults.js';
 import { normalizeOfferFields } from '../models/Service.js';
+import { isSeasonalSettings, normalizeSeasonalSettings } from '../../../shared/seasonal.js';
 
 export function createPool(env = process.env) {
   for (const key of ['DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASSWORD']) {
@@ -86,11 +87,16 @@ export async function getSettings(db) {
   for (const row of rows) if (Object.hasOwn(settings, row.key)) {
     try { settings[row.key] = JSON.parse(row.value); } catch { settings[row.key] = row.value; }
   }
+  settings.seasonal = normalizeSeasonalSettings(settings.seasonal);
   return settings;
 }
 export function validateSettings(input) {
   const out = {};
   for (const key of Object.keys(DEFAULT_SETTINGS)) if (input[key] !== undefined) out[key] = input[key];
+  if (out.seasonal !== undefined) {
+    if (!isSeasonalSettings(out.seasonal)) bad('Invalid seasonal settings: choose a season, animation ON/OFF and speed.');
+    out.seasonal = normalizeSeasonalSettings(out.seasonal);
+  }
   if (out.complaintEmail !== undefined && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(out.complaintEmail)) bad('Invalid email address.');
   if (out.whatsappNumbers !== undefined) {
     if (!Array.isArray(out.whatsappNumbers)) bad('WhatsApp numbers must be a list.');

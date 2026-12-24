@@ -16,6 +16,7 @@ import {
   notifyServicesUpdated,
 } from "../lib/adminApi.js";
 import { compressJpeg } from "../lib/compressJpeg.js";
+import { normalizeSeasonalSettings, SEASONS, SEASON_SPEEDS } from "@shared/seasonal.js";
 
 const TOKEN_KEY = "globalstores_admin_token";
 const TOAST_MS = 3200;
@@ -56,6 +57,7 @@ const SOCIAL_LABELS = {
 
 function toSettingsDraft(settings) {
   return {
+    seasonal: normalizeSeasonalSettings(settings.seasonal),
     complaintEmail: settings.complaintEmail || "",
     whatsappNumbers:
       Array.isArray(settings.whatsappNumbers) && settings.whatsappNumbers.length
@@ -580,10 +582,43 @@ export default function AdminPanel({ open, onClose, t }) {
     }
   };
 
+  const openSeasonal = async () => {
+    setView("seasonal");
+    setBusy(true);
+    setError("");
+    setSettingsDraft(null);
+    try {
+      const settings = await adminFetchSettings(token);
+      cacheRef.current.settings = settings;
+      setSettingsDraft(toSettingsDraft(settings));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onSaveSeasonal = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const settings = await adminSaveSettings(token, { seasonal: settingsDraft.seasonal });
+      cacheRef.current.settings = settings;
+      setSettingsDraft(toSettingsDraft(settings));
+      showToast(t.adminSettingsSaved);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   if (!open) return null;
 
   const selectedService = services.find((s) => s.id === selectedId);
   const screenTitle =
+    view === "seasonal" ? t.adminSeasonalTitle :
     view === "dashboard"
       ? t.adminDashboardTitle
       : view === "add"
@@ -601,7 +636,7 @@ export default function AdminPanel({ open, onClose, t }) {
                   : t.adminNavLabel;
 
   const backTarget =
-    view === "add" || view === "edit-menu"
+    view === "add" || view === "edit-menu" || view === "seasonal"
       ? "dashboard"
       : view.startsWith("edit-")
         ? "edit-menu"
@@ -722,6 +757,9 @@ export default function AdminPanel({ open, onClose, t }) {
                   <button type="button" className="btn btn-ghost admin-dash-card" onClick={() => setView("complaints")}>
                     Manage complaints
                   </button>
+                  <button type="button" className="btn btn-ghost admin-dash-card" onClick={openSeasonal} disabled={busy}>
+                    {t.adminSeasonalTitle}
+                  </button>
                   <input
                     ref={importInputRef}
                     type="file"
@@ -819,6 +857,44 @@ export default function AdminPanel({ open, onClose, t }) {
                 />
               </div>
             ) : null}
+
+            {view === "seasonal" && (
+              settingsDraft ? (
+                <form className="admin-editor seasonal-editor" onSubmit={onSaveSeasonal}>
+                  <label>
+                    {t.adminSeasonLabel}
+                    <select value={settingsDraft.seasonal.season} disabled={busy}
+                      onChange={(e) => setSettingsDraft((d) => ({ ...d, seasonal: { ...d.seasonal, season: e.target.value } }))}>
+                      {SEASONS.map((season) => <option key={season} value={season}>{t.seasonNames[season]}</option>)}
+                    </select>
+                  </label>
+                  <label>
+                    {t.adminAnimationLabel}
+                    <select value={settingsDraft.seasonal.enabled ? "on" : "off"} disabled={busy}
+                      onChange={(e) => setSettingsDraft((d) => ({ ...d, seasonal: { ...d.seasonal, enabled: e.target.value === "on" } }))}>
+                      <option value="on">{t.adminAnimationOn}</option>
+                      <option value="off">{t.adminAnimationOff}</option>
+                    </select>
+                  </label>
+                  <label>
+                    {t.adminSpeedLabel}
+                    <select value={settingsDraft.seasonal.speed} disabled={busy}
+                      onChange={(e) => setSettingsDraft((d) => ({ ...d, seasonal: { ...d.seasonal, speed: e.target.value } }))}>
+                      {SEASON_SPEEDS.map((speed) => <option key={speed} value={speed}>{t.seasonSpeedNames[speed]}</option>)}
+                    </select>
+                  </label>
+                  {error && <p className="error-text" role="alert">{error}</p>}
+                  <div className="admin-form-actions">
+                    <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? t.adminWorking : t.adminSave}</button>
+                    <button type="button" className="btn btn-ghost" onClick={goDashboard} disabled={busy}>{t.adminCancel}</button>
+                  </div>
+                </form>
+              ) : (
+                <div className="admin-editor">
+                  {error ? <><p className="error-text" role="alert">{error}</p><button type="button" className="btn btn-ghost" onClick={openSeasonal} disabled={busy}>{t.adminRetrySeasonal}</button></> : <p className="catalog-note">{t.adminLoading}</p>}
+                </div>
+              )
+            )}
 
             {["edit-email", "edit-contact", "edit-about"].includes(view) && !settingsDraft ? (
               <p className="catalog-note">{t.adminLoading}</p>

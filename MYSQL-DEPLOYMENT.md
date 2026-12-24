@@ -39,7 +39,7 @@ You can inspect/run `server/sql/schema.sql` in phpMyAdmin to create tables, but 
 | `complaints` | `id`, `full_name`, `phone`, `subject`, `details`, `screenshot_path`, `original_filename`, `status`, `admin_note`, `created_at`, `updated_at`, `resolved_at` |
 | `admin_users` | `id`, `username`, `password_hash`, `role`, `is_active`, `created_at`, `updated_at` |
 
-Settings keys: `complaintEmail`, `whatsappNumbers`, `aboutEn`, `aboutAr`, `ownersEn`, `ownersAr`, `socialLinks`, plus the internal `catalogSeeded` marker. Structured values are JSON-encoded inside MySQL, not external JSON storage. Tables use utf8mb4 for Arabic and emoji. Prices use DECIMAL(10,3), and timestamps use UTC.
+Settings keys: `complaintEmail`, `whatsappNumbers`, `aboutEn`, `aboutAr`, `ownersEn`, `ownersAr`, `socialLinks`, plus `seasonal` (JSON object with boolean `enabled`, `season` and `speed`) and the internal `catalogSeeded` marker. Seasonal effects are OFF by default and are managed under Admin → Seasonal Animation; the existing settings table needs no schema change. Structured values are JSON-encoded inside MySQL, not external JSON storage. Tables use utf8mb4 for Arabic and emoji. Prices use DECIMAL(10,3), and timestamps use UTC.
 
 Images continue to be served as files, with MySQL recovery copies for service artwork. Back up both the database and `DATA_DIR`. Legacy complaints/screenshots are not contained in catalog exports; retain the old data directory. This release imports catalog/settings, not historical complaint records.
 

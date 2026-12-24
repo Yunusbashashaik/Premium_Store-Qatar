@@ -19,6 +19,69 @@ test('prices, Arabic content, offers and settings validate before writing', () =
   assert.throws(() => validateSettings({ complaintEmail: 'invalid', aboutEn: 'Must not partially save' }), /email/);
   assert.throws(() => validateSettings({ socialLinks: { instagram: 'javascript:alert(1)' } }), /http/);
 });
+test('seasonal settings accept only complete valid admin choices', async () => {
+  for (const season of ['spring', 'summer', 'autumn', 'winter']) {
+    for (const speed of ['slow', 'normal', 'fast']) {
+      for (const enabled of [true, false]) {
+        const seasonal = { season, speed, enabled };
+        assert.deepEqual(validateSettings({ seasonal }), { seasonal });
+      }
+    }
+  }
+  for (const seasonal of [null, {}, { enabled: 'false', season: 'winter', speed: 'slow' },
+    { enabled: true, season: 'monsoon', speed: 'slow' },
+    { enabled: true, season: 'winter', speed: 'turbo' }]) {
+    assert.throws(() => validateSettings({ seasonal }), /Invalid seasonal settings/);
+  }
+  const db = { query: async () => [[]] };
+  assert.deepEqual((await getSettings(db)).seasonal, { enabled: false, season: 'winter', speed: 'normal' });
+});
+
+test('seasonal API requires admin authentication and persists complete settings using the existing row', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'premium-seasonal-'));
+  const rows = new Map();
+  const hash = await hashPassword('test-only-password-123');
+  const db = {
+    query: async (sql) => {
+      assert.match(sql, /SELECT `key`, value FROM settings/);
+      return [[...rows].map(([key, value]) => ({ key, value }))];
+    },
+    execute: async (sql, args) => {
+      if (sql.startsWith('SELECT * FROM admin_users')) return [[{ id: 1, password_hash: hash }]];
+      if (sql.startsWith('SELECT id FROM admin_users')) return [[{ id: 1 }]];
+      assert.match(sql, /INSERT INTO settings/);
+      rows.set(args[0], args[1]);
+      return [{ affectedRows: 1 }];
+    },
+    beginTransaction: async () => {},
+    commit: async () => {},
+    rollback: async () => {},
+    release: () => {},
+  };
+  const pool = { ...db, getConnection: async () => db };
+  let app;
+  try {
+    app = await createApp(pool, dir);
+    const seasonal = { enabled: true, season: 'spring', speed: 'slow' };
+    await request(app).put('/api/admin/settings').send({ seasonal }).expect(401);
+    assert.equal(rows.size, 0);
+    const login = await request(app).post('/api/admin/login').send({ username: 'testadmin', password: 'test-only-password-123' }).expect(200);
+    const auth = { Authorization: `Bearer ${login.body.token}` };
+    await request(app).put('/api/admin/settings').set(auth).send({ seasonal }).expect(200);
+    assert.deepEqual(JSON.parse(rows.get('seasonal')), seasonal);
+    assert.deepEqual((await request(app).get('/api/settings').expect(200)).body.settings.seasonal, seasonal);
+    await request(app).put('/api/admin/settings').set(auth).send({ seasonal: { ...seasonal, enabled: 'false' } }).expect(400);
+    assert.deepEqual(JSON.parse(rows.get('seasonal')), seasonal);
+    await request(app).put('/api/admin/settings').set(auth).send({ seasonal: { ...seasonal, enabled: false } }).expect(200);
+    app.locals.cleanup();
+    app = await createApp(pool, dir);
+    assert.deepEqual((await request(app).get('/api/settings').expect(200)).body.settings.seasonal, { ...seasonal, enabled: false });
+  } finally {
+    app?.locals.cleanup();
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+});
+
 test('database admin credentials are hashed and verify correctly', async () => {
   const hash = await hashPassword('test-only-password-123');
   assert.equal(await verifyPassword('test-only-password-123', hash), true);
@@ -39,6 +102,15 @@ test('MySQL end-to-end: edits, deletion, images, import rollback, complaint reso
     const login = async () => (await request(app).post('/api/admin/login').send({ username: 'testadmin', password: 'test-only-password-123' }).expect(200)).body.token;
     const token = await login(); const auth = { Authorization: `Bearer ${token}` };
     await request(app).put('/api/admin/settings').send({ aboutEn: 'Unauthorized' }).expect(401);
+    const seasonal = { enabled: true, season: 'autumn', speed: 'slow' };
+    await request(app).put('/api/admin/settings').send({ seasonal }).expect(401);
+    await request(app).put('/api/admin/settings').set(auth).send({ seasonal }).expect(200);
+    assert.deepEqual((await request(app).get('/api/settings')).body.settings.seasonal, seasonal);
+    await request(app).put('/api/admin/settings').set(auth).send({ seasonal: { ...seasonal, speed: 'invalid' } }).expect(400);
+    assert.deepEqual((await request(app).get('/api/settings')).body.settings.seasonal, seasonal);
+    await request(app).put('/api/admin/settings').set(auth).send({ seasonal: { ...seasonal, enabled: false } }).expect(200);
+    assert.equal((await request(app).get('/api/settings')).body.settings.seasonal.enabled, false);
+    await request(app).put('/api/admin/settings').set(auth).send({ seasonal }).expect(200);
     const created = await request(app).post('/api/admin/services').set(auth).send({ nameEn: 'Custom', nameAr: 'اختبار', prices: { month: 7.125, year: 77 } }).expect(201);
     const id = created.body.service.id;
     await request(app).put(`/api/admin/services/${id}`).set(auth).send({ prices: { month: 11, year: 111 }, offerType: 'special', offerExpiresAt: '2099-01-01T00:00:00Z' }).expect(200);
@@ -74,6 +146,7 @@ test('MySQL end-to-end: edits, deletion, images, import rollback, complaint reso
     const live = (await request(app).get('/api/services').expect(200)).body.services;
     assert.equal(live[0].prices.month, 11); assert.equal(live[0].nameAr, 'اختبار');
     assert.equal((await request(app).get('/api/settings')).body.settings.aboutEn, 'Saved text');
+    assert.deepEqual((await request(app).get('/api/settings')).body.settings.seasonal, seasonal);
     const complaints = (await request(app).get('/api/admin/complaints').set(freshAuth).expect(200)).body.complaints;
     assert.equal(complaints[0].status, 'resolved'); assert.equal(complaints[0].admin_note, 'Done');
     await request(app).get(`/api/admin/complaints/${ticketId}/screenshot`).set(freshAuth).expect(200);
