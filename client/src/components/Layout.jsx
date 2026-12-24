@@ -12,7 +12,6 @@ import { getCachedPublicServices } from "../lib/adminApi.js";
 import { filterPublicServices } from "@shared/offers.js";
 import { useSettings } from "../context/SettingsContext.jsx";
 import AdminPanel from "./AdminPanel.jsx";
-import SeasonalEffect from "./SeasonalEffect.jsx";
 import ComplaintForm from "./ComplaintForm.jsx";
 import CartPopup from "./CartPopup.jsx";
 import GlassModal from "./GlassModal.jsx";
@@ -214,7 +213,6 @@ export default function Layout({ lang, setLang, t }) {
 
   return (
     <div className="app-shell">
-      <SeasonalEffect settings={settings.seasonal} />
       <header className="site-header">
         <div className="container header-inner">
           <Link to="/" className="logo" aria-label="Premium Store" onClick={refreshHome}>

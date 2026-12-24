@@ -94,7 +94,7 @@ export function validateSettings(input) {
   const out = {};
   for (const key of Object.keys(DEFAULT_SETTINGS)) if (input[key] !== undefined) out[key] = input[key];
   if (out.seasonal !== undefined) {
-    if (!isSeasonalSettings(out.seasonal)) bad('Invalid seasonal settings: choose a season, animation ON/OFF and speed.');
+    if (!isSeasonalSettings(out.seasonal)) bad('Invalid seasonal settings: choose a season, animation ON/OFF, speed and size.');
     out.seasonal = normalizeSeasonalSettings(out.seasonal);
   }
   if (out.complaintEmail !== undefined && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(out.complaintEmail)) bad('Invalid email address.');
@@ -118,6 +118,10 @@ export function validateSettings(input) {
 }
 export async function putSettings(db, input) {
   const patch = validateSettings(input);
+  // An older admin client or imported settings without size must not reset a saved size.
+  if (patch.seasonal && input.seasonal.size === undefined) {
+    patch.seasonal.size = (await getSettings(db)).seasonal.size;
+  }
   if (patch.socialLinks) patch.socialLinks = { ...(await getSettings(db)).socialLinks, ...patch.socialLinks };
   for (const [key, value] of Object.entries(patch)) await db.execute(
     'INSERT INTO settings (`key`,value) VALUES (?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)', [key, JSON.stringify(value)]);

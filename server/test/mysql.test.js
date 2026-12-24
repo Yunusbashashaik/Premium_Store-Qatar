@@ -23,18 +23,26 @@ test('seasonal settings accept only complete valid admin choices', async () => {
   for (const season of ['spring', 'summer', 'autumn', 'winter']) {
     for (const speed of ['slow', 'normal', 'fast']) {
       for (const enabled of [true, false]) {
-        const seasonal = { season, speed, enabled };
-        assert.deepEqual(validateSettings({ seasonal }), { seasonal });
+        for (const size of ['small', 'medium', 'large']) {
+          const seasonal = { season, speed, enabled, size };
+          assert.deepEqual(validateSettings({ seasonal }), { seasonal });
+        }
       }
     }
   }
   for (const seasonal of [null, {}, { enabled: 'false', season: 'winter', speed: 'slow' },
     { enabled: true, season: 'monsoon', speed: 'slow' },
-    { enabled: true, season: 'winter', speed: 'turbo' }]) {
+    { enabled: true, season: 'winter', speed: 'turbo' },
+    { enabled: true, season: 'winter', speed: 'slow', size: 'huge' },
+    { enabled: true, season: 'winter', speed: 'slow', size: null }]) {
     assert.throws(() => validateSettings({ seasonal }), /Invalid seasonal settings/);
   }
   const db = { query: async () => [[]] };
-  assert.deepEqual((await getSettings(db)).seasonal, { enabled: false, season: 'winter', speed: 'normal' });
+  assert.deepEqual((await getSettings(db)).seasonal, { enabled: false, season: 'winter', speed: 'normal', size: 'small' });
+  const legacy = { enabled: true, season: 'autumn', speed: 'fast' };
+  const oldDb = { query: async () => [[{ key: 'seasonal', value: JSON.stringify(legacy) }]] };
+  assert.deepEqual((await getSettings(oldDb)).seasonal, { ...legacy, size: 'small' });
+  assert.deepEqual(validateSettings({ seasonal: legacy }), { seasonal: { ...legacy, size: 'small' } });
 });
 
 test('seasonal API requires admin authentication and persists complete settings using the existing row', async () => {
@@ -62,7 +70,7 @@ test('seasonal API requires admin authentication and persists complete settings 
   let app;
   try {
     app = await createApp(pool, dir);
-    const seasonal = { enabled: true, season: 'spring', speed: 'slow' };
+    const seasonal = { enabled: true, season: 'spring', speed: 'slow', size: 'large' };
     await request(app).put('/api/admin/settings').send({ seasonal }).expect(401);
     assert.equal(rows.size, 0);
     const login = await request(app).post('/api/admin/login').send({ username: 'testadmin', password: 'test-only-password-123' }).expect(200);
@@ -71,6 +79,11 @@ test('seasonal API requires admin authentication and persists complete settings 
     assert.deepEqual(JSON.parse(rows.get('seasonal')), seasonal);
     assert.deepEqual((await request(app).get('/api/settings').expect(200)).body.settings.seasonal, seasonal);
     await request(app).put('/api/admin/settings').set(auth).send({ seasonal: { ...seasonal, enabled: 'false' } }).expect(400);
+    assert.deepEqual(JSON.parse(rows.get('seasonal')), seasonal);
+    await request(app).put('/api/admin/settings').set(auth).send({ seasonal: { ...seasonal, size: 'invalid' } }).expect(400);
+    assert.deepEqual(JSON.parse(rows.get('seasonal')), seasonal);
+    // Simulate a save from the previous UI: preserve the already-selected size.
+    await request(app).put('/api/admin/settings').set(auth).send({ seasonal: { enabled: true, season: 'spring', speed: 'slow' } }).expect(200);
     assert.deepEqual(JSON.parse(rows.get('seasonal')), seasonal);
     await request(app).put('/api/admin/settings').set(auth).send({ seasonal: { ...seasonal, enabled: false } }).expect(200);
     app.locals.cleanup();
@@ -102,7 +115,7 @@ test('MySQL end-to-end: edits, deletion, images, import rollback, complaint reso
     const login = async () => (await request(app).post('/api/admin/login').send({ username: 'testadmin', password: 'test-only-password-123' }).expect(200)).body.token;
     const token = await login(); const auth = { Authorization: `Bearer ${token}` };
     await request(app).put('/api/admin/settings').send({ aboutEn: 'Unauthorized' }).expect(401);
-    const seasonal = { enabled: true, season: 'autumn', speed: 'slow' };
+    const seasonal = { enabled: true, season: 'autumn', speed: 'slow', size: 'medium' };
     await request(app).put('/api/admin/settings').send({ seasonal }).expect(401);
     await request(app).put('/api/admin/settings').set(auth).send({ seasonal }).expect(200);
     assert.deepEqual((await request(app).get('/api/settings')).body.settings.seasonal, seasonal);

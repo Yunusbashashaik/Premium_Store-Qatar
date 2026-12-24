@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
-import { normalizeSeasonalSettings, SPEED_FACTORS } from "@shared/seasonal.js";
+import { createPortal } from "react-dom";
+import { useSettings } from "../context/SettingsContext.jsx";
+import { normalizeSeasonalSettings, SPEED_FACTORS, SIZE_FACTORS } from "@shared/seasonal.js";
 
 const PROFILES = {
   spring: { count: 32, minSize: 7, maxSize: 13, minVelocity: 31, maxVelocity: 58, glyphs: ["🌸"] },
@@ -21,9 +23,10 @@ function makeSprite(glyph) {
   return sprite;
 }
 
-export default function SeasonalEffect({ settings }) {
+export default function SeasonalEffect() {
   const canvasRef = useRef(null);
-  const { enabled, season, speed } = normalizeSeasonalSettings(settings);
+  const { settings } = useSettings();
+  const { enabled, season, speed, size } = normalizeSeasonalSettings(settings.seasonal);
 
   useEffect(() => {
     if (!enabled) return;
@@ -35,6 +38,8 @@ export default function SeasonalEffect({ settings }) {
     const profile = PROFILES[season];
     const sprites = profile.glyphs?.map(makeSprite).filter(Boolean) || [];
     const factor = SPEED_FACTORS[speed];
+    const sizeFactor = SIZE_FACTORS[size];
+    const margin = Math.ceil(profile.maxSize * sizeFactor) + 20;
     let width = 0;
     let height = 0;
     let particles = [];
@@ -42,10 +47,10 @@ export default function SeasonalEffect({ settings }) {
     let previous = null;
 
     function spawn(initial = false) {
-      const size = random(profile.minSize, profile.maxSize);
+      const size = random(profile.minSize, profile.maxSize) * sizeFactor;
       return {
-        x: random(-20, width + 20),
-        y: initial ? random(-28, height + 28) : (season === "summer" ? height + 28 : -28),
+        x: random(-margin, width + margin),
+        y: initial ? random(-margin, height + margin) : (season === "summer" ? height + margin : -margin),
         size,
         velocity: random(profile.minVelocity, profile.maxVelocity),
         phase: random(0, Math.PI * 2),
@@ -82,12 +87,12 @@ export default function SeasonalEffect({ settings }) {
         p.angle += p.rotation * dt;
         p.x += (5 + Math.cos(p.phase) * p.sway * p.frequency) * dt;
         p.y += (season === "summer" ? -1 : 1) * p.velocity * dt;
-        if ((season === "summer" && p.y < -28) || (season !== "summer" && p.y > height + 28)) {
+        if ((season === "summer" && p.y < -margin) || (season !== "summer" && p.y > height + margin)) {
           p = particles[i] = spawn();
         }
         // Re-enter only outside the viewport so no visible snapping occurs.
-        if (p.x > width + 28) p.x = -28;
-        if (p.x < -28) p.x = width + 28;
+        if (p.x > width + margin) p.x = -margin;
+        if (p.x < -margin) p.x = width + margin;
         ctx.globalAlpha = p.alpha;
         if (p.sprite) {
           ctx.save();
@@ -129,7 +134,12 @@ export default function SeasonalEffect({ settings }) {
       motion.removeEventListener("change", syncMotion);
       ctx.clearRect(0, 0, width, height);
     };
-  }, [enabled, season, speed]);
+  }, [enabled, season, speed, size]);
 
-  return enabled ? <canvas ref={canvasRef} className="seasonal-effect" aria-hidden="true" /> : null;
+  // Mount outside routing and modal stacking contexts. One non-interactive canvas
+  // covers the storefront, login dialog, admin dashboard and other overlays.
+  return enabled ? createPortal(
+    <canvas ref={canvasRef} className="seasonal-effect" aria-hidden="true" />,
+    document.body,
+  ) : null;
 }

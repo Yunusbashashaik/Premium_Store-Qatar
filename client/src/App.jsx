@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout.jsx";
+import SeasonalEffect from "./components/SeasonalEffect.jsx";
 import { CartProvider } from "./cart/CartContext.jsx";
 import { SettingsProvider } from "./context/SettingsContext.jsx";
 import { COPY } from "./data/copy.js";
@@ -30,6 +31,7 @@ export default function App() {
 
   return (
     <SettingsProvider>
+      <SeasonalEffect />
       <CartProvider>
         <BrowserRouter basename={import.meta.env.BASE_URL}>
           <Routes>

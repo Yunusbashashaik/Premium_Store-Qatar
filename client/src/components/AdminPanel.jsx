@@ -16,7 +16,7 @@ import {
   notifyServicesUpdated,
 } from "../lib/adminApi.js";
 import { compressJpeg } from "../lib/compressJpeg.js";
-import { normalizeSeasonalSettings, SEASONS, SEASON_SPEEDS } from "@shared/seasonal.js";
+import { normalizeSeasonalSettings, SEASONS, SEASON_SPEEDS, SEASON_SIZES } from "@shared/seasonal.js";
 
 const TOKEN_KEY = "globalstores_admin_token";
 const TOAST_MS = 3200;
@@ -707,7 +707,7 @@ export default function AdminPanel({ open, onClose, t }) {
             )}
             <h1 id="admin-fs-title">{screenTitle}</h1>
             <div className="admin-fs-header-actions">
-              <button type="button" className="btn btn-ghost" onClick={logout}>
+              <button type="button" className="btn btn-primary" onClick={logout}>
                 {t.adminLogout}
               </button>
               <button
@@ -740,7 +740,7 @@ export default function AdminPanel({ open, onClose, t }) {
                   </button>
                   <button
                     type="button"
-                    className="btn btn-ghost admin-dash-card"
+                    className="btn btn-primary admin-dash-card"
                     onClick={onExportCatalog}
                     disabled={busy}
                   >
@@ -748,16 +748,16 @@ export default function AdminPanel({ open, onClose, t }) {
                   </button>
                   <button
                     type="button"
-                    className="btn btn-ghost admin-dash-card"
+                    className="btn btn-primary admin-dash-card"
                     onClick={() => importInputRef.current?.click()}
                     disabled={busy}
                   >
                     {t.adminImportCatalog}
                   </button>
-                  <button type="button" className="btn btn-ghost admin-dash-card" onClick={() => setView("complaints")}>
+                  <button type="button" className="btn btn-primary admin-dash-card" onClick={() => setView("complaints")}>
                     Manage complaints
                   </button>
-                  <button type="button" className="btn btn-ghost admin-dash-card" onClick={openSeasonal} disabled={busy}>
+                  <button type="button" className="btn btn-primary admin-dash-card" onClick={openSeasonal} disabled={busy}>
                     {t.adminSeasonalTitle}
                   </button>
                   <input
@@ -779,7 +779,7 @@ export default function AdminPanel({ open, onClose, t }) {
                     key={section.id}
                     type="button"
                     role="menuitem"
-                    className="admin-edit-section-btn"
+                    className="btn btn-primary admin-edit-section-btn"
                     onClick={() => selectEditSection(section.id)}
                     disabled={busy}
                   >
@@ -883,6 +883,13 @@ export default function AdminPanel({ open, onClose, t }) {
                       {SEASON_SPEEDS.map((speed) => <option key={speed} value={speed}>{t.seasonSpeedNames[speed]}</option>)}
                     </select>
                   </label>
+                  <label>
+                    {t.adminSizeLabel}
+                    <select value={settingsDraft.seasonal.size} disabled={busy}
+                      onChange={(e) => setSettingsDraft((d) => ({ ...d, seasonal: { ...d.seasonal, size: e.target.value } }))}>
+                      {SEASON_SIZES.map((size) => <option key={size} value={size}>{t.seasonSizeNames[size]}</option>)}
+                    </select>
+                  </label>
                   {error && <p className="error-text" role="alert">{error}</p>}
                   <div className="admin-form-actions">
                     <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? t.adminWorking : t.adminSave}</button>
@@ -891,7 +898,7 @@ export default function AdminPanel({ open, onClose, t }) {
                 </form>
               ) : (
                 <div className="admin-editor">
-                  {error ? <><p className="error-text" role="alert">{error}</p><button type="button" className="btn btn-ghost" onClick={openSeasonal} disabled={busy}>{t.adminRetrySeasonal}</button></> : <p className="catalog-note">{t.adminLoading}</p>}
+                  {error ? <><p className="error-text" role="alert">{error}</p><button type="button" className="btn btn-primary" onClick={openSeasonal} disabled={busy}>{t.adminRetrySeasonal}</button></> : <p className="catalog-note">{t.adminLoading}</p>}
                 </div>
               )
             )}
@@ -959,7 +966,7 @@ export default function AdminPanel({ open, onClose, t }) {
                 ))}
                 <button
                   type="button"
-                  className="btn btn-ghost"
+                  className="btn btn-primary"
                   onClick={() =>
                     setSettingsDraft((d) => ({
                       ...d,
@@ -1167,7 +1174,7 @@ function ServiceForm({
         <span>{t.adminNameEn}</span>
         <button
           type="button"
-          className="btn btn-ghost admin-translate-btn"
+          className="btn btn-primary admin-translate-btn"
           onClick={() => onTranslate("name")}
           disabled={disabled || Boolean(translating) || !draft.nameEn.trim()}
         >
@@ -1197,7 +1204,7 @@ function ServiceForm({
         <span>{t.adminDescEn}</span>
         <button
           type="button"
-          className="btn btn-ghost admin-translate-btn"
+          className="btn btn-primary admin-translate-btn"
           onClick={() => onTranslate("desc")}
           disabled={disabled || Boolean(translating) || !draft.descriptionEn.trim()}
         >
