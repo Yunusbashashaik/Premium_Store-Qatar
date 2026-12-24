@@ -16,7 +16,7 @@ import {
   notifyServicesUpdated,
 } from "../lib/adminApi.js";
 import { compressJpeg } from "../lib/compressJpeg.js";
-import { normalizeSeasonalSettings, SEASONS, SEASON_SPEEDS, SEASON_SIZES } from "@shared/seasonal.js";
+import { normalizeSeasonalSettings, SEASONS, SEASON_SPEEDS, SEASON_SIZES, SEASON_DENSITIES } from "@shared/seasonal.js";
 
 const TOKEN_KEY = "globalstores_admin_token";
 const TOAST_MS = 3200;
@@ -888,6 +888,13 @@ export default function AdminPanel({ open, onClose, t }) {
                     <select value={settingsDraft.seasonal.size} disabled={busy}
                       onChange={(e) => setSettingsDraft((d) => ({ ...d, seasonal: { ...d.seasonal, size: e.target.value } }))}>
                       {SEASON_SIZES.map((size) => <option key={size} value={size}>{t.seasonSizeNames[size]}</option>)}
+                    </select>
+                  </label>
+                  <label>
+                    {t.adminDensityLabel}
+                    <select value={settingsDraft.seasonal.density} disabled={busy}
+                      onChange={(e) => setSettingsDraft((d) => ({ ...d, seasonal: { ...d.seasonal, density: e.target.value } }))}>
+                      {SEASON_DENSITIES.map((density) => <option key={density} value={density}>{t.seasonDensityNames[density]}</option>)}
                     </select>
                   </label>
                   {error && <p className="error-text" role="alert">{error}</p>}

@@ -94,7 +94,7 @@ export function validateSettings(input) {
   const out = {};
   for (const key of Object.keys(DEFAULT_SETTINGS)) if (input[key] !== undefined) out[key] = input[key];
   if (out.seasonal !== undefined) {
-    if (!isSeasonalSettings(out.seasonal)) bad('Invalid seasonal settings: choose a season, animation ON/OFF, speed and size.');
+    if (!isSeasonalSettings(out.seasonal)) bad('Invalid seasonal settings: choose a season, animation ON/OFF, speed, size and density.');
     out.seasonal = normalizeSeasonalSettings(out.seasonal);
   }
   if (out.complaintEmail !== undefined && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(out.complaintEmail)) bad('Invalid email address.');
@@ -118,9 +118,11 @@ export function validateSettings(input) {
 }
 export async function putSettings(db, input) {
   const patch = validateSettings(input);
-  // An older admin client or imported settings without size must not reset a saved size.
-  if (patch.seasonal && input.seasonal.size === undefined) {
-    patch.seasonal.size = (await getSettings(db)).seasonal.size;
+  // Older clients or exports must not reset newer settings that they omit.
+  if (patch.seasonal && (input.seasonal.size === undefined || input.seasonal.density === undefined)) {
+    const current = (await getSettings(db)).seasonal;
+    if (input.seasonal.size === undefined) patch.seasonal.size = current.size;
+    if (input.seasonal.density === undefined) patch.seasonal.density = current.density;
   }
   if (patch.socialLinks) patch.socialLinks = { ...(await getSettings(db)).socialLinks, ...patch.socialLinks };
   for (const [key, value] of Object.entries(patch)) await db.execute(
