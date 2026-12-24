@@ -2325,7 +2325,7 @@ body.rtl .nav-dropdown-panel {
 }
 
 .catalog-band {
-  background: #ffffff;
+  background: #000000;
   color: #0f172a;
   padding: 2.25rem 0 2.75rem;
   margin-top: 1.75rem;
@@ -2458,7 +2458,7 @@ body.rtl .catalog-search-input {
 
 
 .catalog h2 {
-  color: #0f172a;
+  color: #ffffff;
   font-size: clamp(1.35rem, 2.4vw, 1.75rem);
 }
 
