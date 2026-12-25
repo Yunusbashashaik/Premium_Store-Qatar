@@ -1,16 +1,14 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.jsx";
-import { wallpaperUrl } from "./data/serviceImages.js";
+import "@fontsource-variable/plus-jakarta-sans";
+import "@fontsource/tajawal/arabic-400.css";
+import "@fontsource/tajawal/arabic-500.css";
+import "@fontsource/tajawal/arabic-700.css";
 import { forgetCachedServices } from "./lib/adminApi.js";
 import "./index.css";
 
 forgetCachedServices();
-
-document.documentElement.style.setProperty(
-  "--wallpaper-image",
-  `url(${wallpaperUrl()})`,
-);
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

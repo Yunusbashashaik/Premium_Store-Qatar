@@ -15,8 +15,8 @@
   --whatsapp: #25d366;
   --radius: 22px;
   --radius-sm: 14px;
-  --font-en: "Plus Jakarta Sans", "Sora", system-ui, sans-serif;
-  --font-ar: "Tajawal", "Plus Jakarta Sans", sans-serif;
+  --font-en: "Plus Jakarta Sans Variable", "Sora", system-ui, sans-serif;
+  --font-ar: "Tajawal", "Plus Jakarta Sans Variable", sans-serif;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --hover-lift: translateY(-4px);
   --glass-shadow:
@@ -71,8 +71,7 @@ button,
 .admin-service-btn,
 .lang-switch button,
 .header-icon-btn,
-.glass-modal-close,
-.fab {
+.glass-modal-close {
   transition:
     transform 0.3s var(--ease),
     background 0.3s var(--ease),
@@ -1114,15 +1113,7 @@ body.rtl .nav-dropdown-panel {
 .hero-banner-media {
   position: absolute;
   inset: 0;
-  /* Soft left veil for copy — the full wallpaper stays uncropped underneath */
-  background-image:
-    linear-gradient(
-      95deg,
-      rgba(0, 0, 0, 0.78) 0%,
-      rgba(0, 0, 0, 0.42) 28%,
-      rgba(0, 0, 0, 0.08) 48%,
-      transparent 58%
-    );
+  background-image: linear-gradient(90deg, #000e, #000a 27%, transparent 59%);
   pointer-events: none;
   transform: none;
   animation: none;
@@ -1218,7 +1209,8 @@ body.rtl .nav-dropdown-panel {
 }
 
 .hero-tagline {
-  color: rgba(226, 232, 240, 0.88);
+  color: #f6f6f6;
+  text-shadow: 0 1px 4px black;
   max-width: 46ch;
   margin: 0 0 1.45rem;
   font-size: 1.02rem;
@@ -1291,7 +1283,8 @@ body.rtl .nav-dropdown-panel {
 
 .hero-trust span:not(.hero-trust-icon) {
   display: block;
-  color: rgba(191, 219, 254, 0.8);
+  color: #f6f6f6;
+  text-shadow: 0 1px 4px black;
   font-size: 0.78rem;
 }
 
@@ -1919,38 +1912,6 @@ body.rtl .nav-dropdown-panel {
   }
 }
 
-.fab {
-  position: fixed;
-  bottom: 1.25rem;
-  inset-inline-end: 1.25rem;
-  z-index: 30;
-  width: 58px;
-  height: 58px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: linear-gradient(145deg, #34e076, var(--whatsapp));
-  color: #fff;
-  font-size: 1.6rem;
-  cursor: pointer;
-  box-shadow:
-    0 12px 28px rgba(37, 211, 102, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.fab svg {
-  width: 26px;
-  height: 26px;
-  display: block;
-}
-
-.fab:hover {
-  transform: scale(1.08) translateY(-2px);
-  box-shadow: 0 16px 34px rgba(37, 211, 102, 0.42);
-}
-
 .modal-backdrop,
 .glass-modal-backdrop {
   position: fixed;
@@ -2258,10 +2219,6 @@ body.rtl .nav-dropdown-panel {
     justify-self: end;
   }
 
-  .header-whatsapp {
-    display: none;
-  }
-
   .nav-dropdown-panel {
     position: static;
     transform: none;
@@ -2429,7 +2386,7 @@ body.rtl .catalog-search-input {
 
 .catalog-empty {
   margin: 0.5rem 0 1.5rem;
-  color: #475569;
+  color: #eee;
   font-weight: 600;
 }
 
@@ -3118,10 +3075,7 @@ body.rtl .cart-sheet {
     right: 0;
   }
 
-  body.cart-open .fab {
-    visibility: hidden;
-    pointer-events: none;
-  }
+
 }
 
 @media (max-width: 720px) {
@@ -3279,7 +3233,7 @@ body.rtl .cart-sheet {
   .site-header .nav-dropdown-panel { position: static; transform: none; inset: auto; min-width: 0; }
   body.rtl .site-header .nav-dropdown-panel { transform: none; }
   .site-header .nav-toggle { display: inline-flex; }
-  .site-header .header-whatsapp { display: none; }
+
 }
 @media (max-width: 720px) {
   .site-header .header-inner { width: calc(100% - 20px); gap: 6px; padding-block: 8px; }
@@ -3327,4 +3281,56 @@ body.rtl .cart-sheet {
 .seasonal-editor select:focus-visible {
   outline: 2px solid #d4af37;
   outline-offset: 2px;
+}
+
+.catalog-search-input::-webkit-search-cancel-button { display: none; }
+.catalog-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-bottom: 1.4rem;
+}
+.catalog-filters button, .catalog-empty button {
+  background: #121212;
+  color: #fff;
+  border: 1px solid #78632c;
+  border-radius: 2rem;
+  padding: .5rem 1rem;
+  min-height: 40px;
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.catalog-filters button[aria-pressed="true"], .catalog-empty button {
+  color: #100e07;
+  background: var(--accent, #d4af37);
+}
+.catalog-filters button:hover { border-color: #ffe18d; }
+.catalog-filters button:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+
+.complaint-form {
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+.complaint-form label, .complaint-form input, .complaint-form textarea {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.complaint-form input, .complaint-form textarea { width: 100%; }
+body.rtl .hero-banner-media { scale: -1 1; }
+
+@media (max-width: 600px) {
+  .site-header .header-icon-btn, .site-header .nav-toggle { width: 36px; height: 38px; }
+  .site-header .lang-switch button.lang-switch-pill { min-width: 49px; height: 38px; }
+  .hero-trust { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .hero-trust li { flex-direction: column; align-items: center; text-align: center; gap: 5px; }
+  .hero-trust strong { font-size: 12px; }
+  .hero-trust span:not(.hero-trust-icon) { font-size: 10px; }
+  .trust-bar-wrap { display: none; }
+  .hero-actions { margin-bottom: 16px; }
+  .hero-copy { padding-bottom: 0; }
+  .catalog-filters { gap: 6px; }
+  .catalog-filters button { padding: .45rem .8rem; }
 }

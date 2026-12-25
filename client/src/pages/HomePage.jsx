@@ -5,7 +5,9 @@ import { UiIcon } from "../components/UiIcon.jsx";
 import ViewPlansModal from "../components/ViewPlansModal.jsx";
 import { filterServices } from "../data/catalog.js";
 import { rememberLiveServices } from "../lib/adminApi.js";
-import { wallpaperUrl } from "../data/serviceImages.js";
+import { categories, categoryOf } from "../data/categories.js";
+import wideHero from "../hero-wide.webp";
+import smallHero from "../hero-small.webp";
 import { filterPublicServices } from "@shared/offers.js";
 
 function initialServices() {
@@ -23,12 +25,12 @@ export default function HomePage({ lang, t }) {
   const [plansService, setPlansService] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const searchRef = useRef(null);
-  const wallpaper = wallpaperUrl();
-
-  const visibleServices = useMemo(
-    () => filterServices(filterPublicServices(services || []), searchQuery),
-    [services, searchQuery],
-  );
+  const [category, setCategory] = useState("all");
+  const catalog = useMemo(() => filterPublicServices(services || []), [services]);
+  const visibleServices = useMemo(() => {
+    const list = category === "all" ? catalog : catalog.filter(item => categoryOf(item) === category);
+    return filterServices(list, searchQuery);
+  }, [catalog, category, searchQuery]);
 
   useEffect(() => {
     // Keep first paint at the hero — never auto-jump to Popular Subscriptions.
@@ -96,7 +98,12 @@ export default function HomePage({ lang, t }) {
       <section className="hero-banner" id="top">
         <img
           className="hero-banner-photo"
-          src={wallpaper}
+          src={wideHero}
+          srcSet={`${smallHero} 780w, ${wideHero} 1440w`}
+          sizes="100vw"
+          fetchPriority="high"
+          width="1440"
+          height="736"
           alt=""
           decoding="async"
         />
@@ -193,11 +200,24 @@ export default function HomePage({ lang, t }) {
               inputRef={searchRef}
             />
           </div>
-            {loadError ? <p className="catalog-note">{loadError}</p> : null}
-            {services === null ? null : !filterPublicServices(services || []).length ? (
+          <div className="catalog-filters" role="group" aria-label={lang === "ar" ? "فئة الخدمة" : "Service category"}>
+            {categories.map(({ id, en, ar }) => (
+              <button key={id} type="button" aria-pressed={category === id}
+                onClick={() => setCategory(id)}>
+                {lang === "ar" ? ar : en}
+              </button>
+            ))}
+          </div>
+          {loadError ? <p className="catalog-note">{loadError}</p> : null}
+          {services === null ? null : !catalog.length ? (
             <p className="catalog-empty">{t.catalogEmpty}</p>
-          ) : searchQuery.trim() && !visibleServices.length ? (
-            <p className="catalog-empty">{t.searchEmpty}</p>
+          ) : !visibleServices.length ? (
+            <p className="catalog-empty" role="status">
+              {t.searchEmpty}{" "}
+              <button type="button" onClick={() => { setCategory("all"); setSearchQuery(""); }}>
+                {lang === "ar" ? "عرض الكل" : "Show all"}
+              </button>
+            </p>
           ) : (
             <ServicesSection
               services={visibleServices}
