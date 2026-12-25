@@ -195,15 +195,6 @@ export default function Layout({ lang, setLang, t }) {
   }, [location.hash, location.pathname, location.search, isHome]);
 
   useEffect(() => {
-    if (!isHome || !location.hash || location.hash === "#services") return;
-    const id = location.hash.replace(/^#/, "");
-    if (!id) return;
-    requestAnimationFrame(() => {
-      document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "center" });
-    });
-  }, [location.hash, location.pathname, isHome]);
-
-  useEffect(() => {
     const onOpen = (e) => {
       if (typeof e.detail === "string") openModal(e.detail);
     };
@@ -252,13 +243,7 @@ export default function Layout({ lang, setLang, t }) {
                           onClick={() => {
                             setSubsOpen(false);
                             setMenuOpen(false);
-                            if (!isHome) {
-                              navigate({ pathname: "/", hash: service.id });
-                              return;
-                            }
-                            document
-                              .getElementById(service.id)
-                              ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                            navigate({ pathname: "/", hash: service.id });
                           }}
                         >
                           <span aria-hidden="true">{service.icon}</span>
