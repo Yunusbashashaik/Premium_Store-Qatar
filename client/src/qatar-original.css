@@ -15,7 +15,7 @@ html:not([data-website-theme]) .site-footer:not([data-footer-custom="true"])::be
 html:not([data-website-theme]) .premium-entrance{--intro-primary:#d4af37;--intro-secondary:#f0d78c;--intro-bg:#080604;--intro-ink:#fff0ce}
 
 /* Approved option 1: fade only the hero benefit panel's right edge, not the text or icon.
-   Mirror the fade for Arabic reading direction, with no layout or spacing changes. */
+   Mirror the fade for Arabic reading direction; larger screens use the approved stacked layout. */
 .home-main .hero-copy .hero-trust li{
   position:relative;
   isolation:isolate;
@@ -27,6 +27,8 @@ html:not([data-website-theme]) .premium-entrance{--intro-primary:#d4af37;--intro
   --trust-panel-border:1px solid var(--proposal-border);
   --trust-panel-shadow:var(--proposal-shadow);
   --trust-mask-dir:to right;
+  --trust-fade-start:28%;
+  --trust-fade-middle:46%;
 }
 html[data-website-theme] .home-main .hero-copy .hero-trust li{
   --trust-panel-bg:var(--t-card);
@@ -44,6 +46,30 @@ html[data-website-theme] .home-main .hero-copy .hero-trust li{
   backdrop-filter:blur(9px);
   z-index:-1;
   pointer-events:none;
-  mask-image:linear-gradient(var(--trust-mask-dir),#000 0%,#000 28%,rgba(0,0,0,.82) 46%,rgba(0,0,0,.22) 78%,transparent 100%);
+  -webkit-mask-image:linear-gradient(var(--trust-mask-dir),#000 0%,#000 var(--trust-fade-start),rgba(0,0,0,.82) var(--trust-fade-middle),rgba(0,0,0,.22) 78%,transparent 100%);
+  mask-image:linear-gradient(var(--trust-mask-dir),#000 0%,#000 var(--trust-fade-start),rgba(0,0,0,.82) var(--trust-fade-middle),rgba(0,0,0,.22) 78%,transparent 100%);
 }
 body.rtl .home-main .hero-copy .hero-trust li{--trust-mask-dir:to left}
+
+/* Desktop, tablet and mobile desktop-site share the approved stacked benefits;
+   retain the compact three-column native-phone layout unchanged. */
+@media(min-width:601px) {
+  .home-main .hero-copy .hero-trust {
+    grid-template-columns:minmax(0,1fr);
+    gap:.5rem;
+  }
+  .home-main .hero-copy .hero-trust li {
+    width:100%;
+    max-width:100%;
+    padding:7px 6px;
+    overflow-wrap:anywhere;
+  }
+  .home-main .hero-copy .hero-trust-icon {width:30px;height:30px;}
+}
+/* Retain more glass beneath centered text only on compact native phones. */
+@media(max-width:600px) {
+  .home-main .hero-copy .hero-trust li {
+    --trust-fade-start:50%;
+    --trust-fade-middle:65%;
+  }
+}
