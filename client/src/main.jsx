@@ -5,10 +5,13 @@ import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource/tajawal/arabic-400.css";
 import "@fontsource/tajawal/arabic-500.css";
 import "@fontsource/tajawal/arabic-700.css";
-import { forgetCachedServices } from "./lib/adminApi.js";
 import "./index.css";
-
-forgetCachedServices();
+import "./storefront-glass.css";
+import "./button-hover.css";
+import "./motion-enhancements.css";
+import "./website-theme.css";
+import "./website-entrance.css";
+import "./qatar-original.css";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

@@ -7,3 +7,7 @@ server/data/
 *.log
 .DS_Store
 hero-verification-screenshot.*
+
+!client/src/wallpapers/*.webp
+!assets/*.webp
+!client/src/hero-ultra.webp

@@ -8,6 +8,7 @@ export function servicesForCatalogBackup(services = DEFAULT_SERVICES) {
   return (services || []).map((service, index) => ({
     ...service,
     sortOrder: service.sortOrder ?? index,
+    popular: Boolean(service.popular),
     offerType: service.offerType || "none",
     offerExpiresAt: service.offerExpiresAt ?? null,
   }));

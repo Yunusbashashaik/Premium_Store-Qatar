@@ -1,22 +1,25 @@
-import ComplaintManager from "./ComplaintManager.jsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import GlassModal from "./GlassModal.jsx";
 import {
   adminCreateService,
   adminDeleteService,
-  adminExportState,
   adminFetchServices,
   adminFetchSettings,
-  adminImportState,
   adminLogin,
   adminSaveService,
   adminSaveSettings,
   adminTranslate,
+  adminUploadCatalogBackup,
   adminValidateSession,
+  adminDownloadCatalogBackup,
   notifyServicesUpdated,
 } from "../lib/adminApi.js";
 import { compressJpeg } from "../lib/compressJpeg.js";
-import { normalizeSeasonalSettings, SEASONS, SEASON_SPEEDS, SEASON_SIZES, SEASON_DENSITIES } from "@shared/seasonal.js";
+import { serviceImagePreviewSrc } from "../lib/serviceImageSrc.js";
+
+import ComplaintManager from "./ComplaintManager.jsx";
+import ThemeCustomization from "./ThemeCustomization.jsx";
+import { normalizeSeasonalSettings } from "@shared/seasonal.js";
 
 const TOKEN_KEY = "globalstores_admin_token";
 const TOAST_MS = 3200;
@@ -36,6 +39,7 @@ const emptyServiceDraft = {
   descriptionEn: "",
   descriptionAr: "",
   prices: { month: "", year: "" },
+  popular: false,
   offerType: "none",
   offerExpiresAt: "",
 };
@@ -57,7 +61,6 @@ const SOCIAL_LABELS = {
 
 function toSettingsDraft(settings) {
   return {
-    seasonal: normalizeSeasonalSettings(settings.seasonal),
     complaintEmail: settings.complaintEmail || "",
     whatsappNumbers:
       Array.isArray(settings.whatsappNumbers) && settings.whatsappNumbers.length
@@ -107,6 +110,7 @@ function toDraft(service) {
       month: service.prices?.month ?? "",
       year: service.prices?.year ?? "",
     },
+    popular: service.popular === true,
     offerType: service.offerType || "none",
     offerExpiresAt: toDatetimeLocal(service.offerExpiresAt),
   };
@@ -122,18 +126,23 @@ export default function AdminPanel({ open, onClose, t }) {
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState(false);
   const [translating, setTranslating] = useState("");
+
   const [services, setServices] = useState([]);
   const [selectedId, setSelectedId] = useState("");
   const [draft, setDraft] = useState(emptyServiceDraft);
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState("");
+  const [seasonal, setSeasonal] = useState(null);
+  const [hasComplaints, setHasComplaints] = useState(false);
   const [settingsDraft, setSettingsDraft] = useState(null);
+
   const [confirmContact, setConfirmContact] = useState(false);
   const [confirmEmail, setConfirmEmail] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const importInputRef = useRef(null);
+
   const cacheRef = useRef({ services: null, settings: null });
   const toastTimer = useRef(null);
+  const importInputRef = useRef(null);
 
   const showToast = useCallback((text) => {
     setToast(text);
@@ -147,21 +156,26 @@ export default function AdminPanel({ open, onClose, t }) {
     };
   }, []);
 
-  const prefetch = useCallback(async (sessionToken) => {
-    const [list, settings] = await Promise.all([
-      cacheRef.current.services
-        ? Promise.resolve(cacheRef.current.services)
-        : adminFetchServices(sessionToken),
-      cacheRef.current.settings
-        ? Promise.resolve(cacheRef.current.settings)
-        : adminFetchSettings(sessionToken),
-    ]);
-    cacheRef.current.services = list;
-    cacheRef.current.settings = settings;
-    setServices(list);
-    setSettingsDraft(toSettingsDraft(settings));
-    return { list, settings };
-  }, []);
+  const prefetch = useCallback(
+    async (sessionToken) => {
+      const [list, settings] = await Promise.all([
+        cacheRef.current.services
+          ? Promise.resolve(cacheRef.current.services)
+          : adminFetchServices(sessionToken),
+        cacheRef.current.settings
+          ? Promise.resolve(cacheRef.current.settings)
+          : adminFetchSettings(sessionToken),
+      ]);
+      cacheRef.current.services = list;
+      cacheRef.current.settings = settings;
+      setServices(list);
+      setSeasonal(normalizeSeasonalSettings(settings.seasonal));
+      setHasComplaints(settings.complaintManagement === true);
+      setSettingsDraft(toSettingsDraft(settings));
+      return { list, settings };
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -261,6 +275,47 @@ export default function AdminPanel({ open, onClose, t }) {
     prefetch(token).catch((err) => setError(err.message));
   };
 
+  const onExportCatalog = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const blob = await adminDownloadCatalogBackup(token);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "admin-state.json";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      showToast(t.adminCatalogExported);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onImportCatalog = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !window.confirm(t.adminImportConfirm)) return;
+    setBusy(true);
+    setError("");
+    try {
+      await adminUploadCatalogBackup(token, file);
+      window.dispatchEvent(new Event("gs:settings-updated"));
+      cacheRef.current = { services: null, settings: null };
+      const { list } = await prefetch(token);
+      notifyServicesUpdated(list);
+      showToast(t.adminCatalogImported);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const selectEditSection = async (sectionId) => {
     setError("");
     setBusy(true);
@@ -288,7 +343,11 @@ export default function AdminPanel({ open, onClose, t }) {
     const service = services.find((s) => s.id === id);
     if (service) {
       setDraft(toDraft(service));
-      setImagePreview(service.imageSrc || service.imageUrl || "");
+      setImagePreview(
+        service.imageData
+          ? `data:image/jpeg;base64,${service.imageData}`
+          : service.imageUrl || "",
+      );
     }
     setImageFile(null);
     setError("");
@@ -318,50 +377,24 @@ export default function AdminPanel({ open, onClose, t }) {
     }
   };
 
-  const fillArabic = async (field, { overwrite = true } = {}) => {
+  const onTranslate = async (field) => {
     const source =
       field === "name" ? draft.nameEn.trim() : draft.descriptionEn.trim();
-    if (!source) return "";
-    const current =
-      field === "name" ? draft.nameAr.trim() : draft.descriptionAr.trim();
-    if (!overwrite && current) return current;
+    if (!source) return;
     setTranslating(field);
     setError("");
     try {
       const arabic = await adminTranslate(token, source);
       setDraft((d) =>
-        field === "name" ? { ...d, nameAr: arabic } : { ...d, descriptionAr: arabic },
+        field === "name"
+          ? { ...d, nameAr: arabic }
+          : { ...d, descriptionAr: arabic },
       );
-      return arabic;
     } catch (err) {
       setError(err.message);
-      throw err;
     } finally {
       setTranslating("");
     }
-  };
-
-  const onTranslate = async (field) => {
-    try {
-      await fillArabic(field, { overwrite: true });
-    } catch {
-      /* error is shown in the form */
-    }
-  };
-
-  const arabicForSave = async () => {
-    const nameAr =
-      draft.nameAr.trim() ||
-      (draft.nameEn.trim() ? await fillArabic("name", { overwrite: false }) : "");
-    const descriptionAr =
-      draft.descriptionAr.trim() ||
-      (draft.descriptionEn.trim()
-        ? await fillArabic("desc", { overwrite: false })
-        : "");
-    return {
-      nameAr: nameAr || draft.nameEn,
-      descriptionAr,
-    };
   };
 
   const onSaveNew = async (e) => {
@@ -369,18 +402,18 @@ export default function AdminPanel({ open, onClose, t }) {
     setBusy(true);
     setError("");
     try {
-      const arabic = await arabicForSave();
       const created = await adminCreateService(
         token,
         {
           nameEn: draft.nameEn,
-          nameAr: arabic.nameAr,
+          nameAr: draft.nameAr || draft.nameEn,
           descriptionEn: draft.descriptionEn,
-          descriptionAr: arabic.descriptionAr,
+          descriptionAr: draft.descriptionAr,
           prices: {
             month: Number(draft.prices.month),
             year: Number(draft.prices.year),
           },
+          popular: Boolean(draft.popular),
           offerType: draft.offerType || "none",
           offerExpiresAt:
             draft.offerType && draft.offerType !== "none"
@@ -389,7 +422,7 @@ export default function AdminPanel({ open, onClose, t }) {
         },
         imageFile,
       );
-      const next = [created, ...services.filter((s) => s.id !== created.id)];
+      const next = [...services, created];
       setServices(next);
       cacheRef.current.services = next;
       notifyServicesUpdated(next);
@@ -411,19 +444,19 @@ export default function AdminPanel({ open, onClose, t }) {
     setBusy(true);
     setError("");
     try {
-      const arabic = await arabicForSave();
       const updated = await adminSaveService(
         token,
         selectedId,
         {
           nameEn: draft.nameEn,
-          nameAr: arabic.nameAr,
+          nameAr: draft.nameAr,
           descriptionEn: draft.descriptionEn,
-          descriptionAr: arabic.descriptionAr,
+          descriptionAr: draft.descriptionAr,
           prices: {
             month: Number(draft.prices.month),
             year: Number(draft.prices.year),
           },
+          popular: Boolean(draft.popular),
           offerType: draft.offerType || "none",
           offerExpiresAt:
             draft.offerType && draft.offerType !== "none"
@@ -438,7 +471,11 @@ export default function AdminPanel({ open, onClose, t }) {
       notifyServicesUpdated(next);
       setDraft(toDraft(updated));
       setImageFile(null);
-      setImagePreview(updated.imageSrc || updated.imageUrl || "");
+      setImagePreview(
+        updated.imageData
+          ? `data:image/jpeg;base64,${updated.imageData}`
+          : updated.imageUrl || "",
+      );
       showToast(t.adminSaved);
     } catch (err) {
       setError(err.message);
@@ -470,54 +507,6 @@ export default function AdminPanel({ open, onClose, t }) {
       showToast(t.adminDeleted);
     } catch (err) {
       setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const onExportCatalog = async () => {
-    setBusy(true);
-    setError("");
-    try {
-      const payload = await adminExportState(token);
-      const blob = new Blob([`${JSON.stringify(payload, null, 2)}\n`], {
-        type: "application/json",
-      });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "admin-state.json";
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-
-  const onImportCatalogFile = async (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    setBusy(true);
-    setError("");
-    try {
-      const text = await file.text();
-      const snapshot = JSON.parse(text);
-      if (!snapshot || !Array.isArray(snapshot.services)) {
-        throw new Error(t.adminImportInvalid);
-      }
-      await adminImportState(token, snapshot);
-      cacheRef.current.services = null;
-      cacheRef.current.settings = null;
-      const { list, settings } = await prefetch(token);
-      notifyServicesUpdated(list);
-      setSettingsDraft(toSettingsDraft(settings));
-      showToast(t.adminImported);
-    } catch (err) {
-      setError(err.message || t.adminImportInvalid);
     } finally {
       setBusy(false);
     }
@@ -582,43 +571,26 @@ export default function AdminPanel({ open, onClose, t }) {
     }
   };
 
-  const openSeasonal = async () => {
-    setView("seasonal");
-    setBusy(true);
-    setError("");
-    setSettingsDraft(null);
-    try {
-      const settings = await adminFetchSettings(token);
-      cacheRef.current.settings = settings;
-      setSettingsDraft(toSettingsDraft(settings));
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const onSaveSeasonal = async (e) => {
-    e.preventDefault();
+  async function saveSeasons(event) {
+    event.preventDefault();
     setBusy(true);
     setError("");
     try {
-      const settings = await adminSaveSettings(token, { seasonal: settingsDraft.seasonal });
-      cacheRef.current.settings = settings;
-      setSettingsDraft(toSettingsDraft(settings));
+      const saved = await adminSaveSettings(token, { seasonal });
+      cacheRef.current.settings = saved;
+      setSeasonal(normalizeSeasonalSettings(saved.seasonal));
       showToast(t.adminSettingsSaved);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  };
+    } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  }
 
   if (!open) return null;
 
   const selectedService = services.find((s) => s.id === selectedId);
   const screenTitle =
-    view === "seasonal" ? t.adminSeasonalTitle :
+    view === "themes" ? t.adminThemeTitle :
+    view === "seasons" ? t.adminSeasonalTitle :
+    view === "complaints" ? t.navComplaint :
     view === "dashboard"
       ? t.adminDashboardTitle
       : view === "add"
@@ -636,7 +608,7 @@ export default function AdminPanel({ open, onClose, t }) {
                   : t.adminNavLabel;
 
   const backTarget =
-    view === "add" || view === "edit-menu" || view === "seasonal"
+    ["themes", "seasons", "complaints", "add", "edit-menu"].includes(view)
       ? "dashboard"
       : view.startsWith("edit-")
         ? "edit-menu"
@@ -707,7 +679,7 @@ export default function AdminPanel({ open, onClose, t }) {
             )}
             <h1 id="admin-fs-title">{screenTitle}</h1>
             <div className="admin-fs-header-actions">
-              <button type="button" className="btn btn-primary" onClick={logout}>
+              <button type="button" className="btn btn-ghost" onClick={logout}>
                 {t.adminLogout}
               </button>
               <button
@@ -727,20 +699,55 @@ export default function AdminPanel({ open, onClose, t }) {
           </header>
 
           <div className="admin-fs-body">
-            {view === "complaints" && <ComplaintManager token={token} onBack={() => setView("dashboard")} />}
+            {view === "themes" && cacheRef.current.settings && (
+              <ThemeCustomization settings={cacheRef.current.settings} services={services}
+                lang={document.documentElement.lang === "ar" ? "ar" : "en"} t={t}
+                onSave={async patch => {
+                  const saved = await adminSaveSettings(token, patch);
+                  cacheRef.current.settings = saved;
+                  setSettingsDraft(toSettingsDraft(saved));
+                  setSeasonal(normalizeSeasonalSettings(saved.seasonal));
+                  showToast(t.adminSettingsSaved);
+                  return saved;
+                }} />
+            )}
+            {view === "complaints" && <ComplaintManager ar={document.documentElement.lang === "ar"} token={token} onBack={goDashboard} />}
+            {view === "seasons" && seasonal && (
+              <form onSubmit={saveSeasons} className="admin-editor seasonal-editor">
+                {error && <p className="error-text" role="alert">{error}</p>}
+                {[
+                  ["season", t.adminSeasonLabel, t.seasonNames],
+                  ["enabled", t.adminAnimationLabel, { true: t.adminAnimationOn, false: t.adminAnimationOff }],
+                  ["speed", t.adminSpeedLabel, t.seasonSpeedNames],
+                  ["size", t.adminSizeLabel, t.seasonSizeNames],
+                  ["density", t.adminDensityLabel, t.seasonDensityNames],
+                ].map(([key, label, options]) => (
+                  <label key={key}>{label}
+                    <select value={String(seasonal[key])} disabled={busy} onChange={e =>
+                      setSeasonal({ ...seasonal, [key]: key === "enabled" ? e.target.value === "true" : e.target.value })}>
+                      {Object.entries(options).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+                    </select>
+                  </label>
+                ))}
+                <button className="btn btn-primary" disabled={busy} type="submit">{t.adminSave}</button>
+              </form>
+            )}
             {view === "dashboard" ? (
               <div className="admin-dashboard">
                 <p className="admin-lead">{t.adminDashboardLead}</p>
                 <div className="admin-dashboard-actions">
+                  <button type="button" className="btn btn-primary admin-dash-card" onClick={() => setView("seasons")} disabled={!seasonal}>{t.adminSeasonalTitle}</button>
+                  <button type="button" className="btn btn-primary admin-dash-card" onClick={() => setView("themes")} disabled={!settingsDraft}>{t.adminThemeTitle}</button>
+                  {hasComplaints && <button type="button" className="btn btn-primary admin-dash-card" onClick={() => setView("complaints")}>{t.navComplaint}</button>}
                   <button type="button" className="btn btn-primary admin-dash-card" onClick={openAdd}>
                     {t.adminAddServices}
                   </button>
-                  <button type="button" className="btn btn-primary admin-dash-card" onClick={openEditMenu}>
+                  <button type="button" className="btn btn-ghost admin-dash-card" onClick={openEditMenu}>
                     {t.adminEditServicesBtn}
                   </button>
                   <button
                     type="button"
-                    className="btn btn-primary admin-dash-card"
+                    className="btn btn-ghost admin-dash-card"
                     onClick={onExportCatalog}
                     disabled={busy}
                   >
@@ -748,24 +755,18 @@ export default function AdminPanel({ open, onClose, t }) {
                   </button>
                   <button
                     type="button"
-                    className="btn btn-primary admin-dash-card"
+                    className="btn btn-ghost admin-dash-card"
                     onClick={() => importInputRef.current?.click()}
                     disabled={busy}
                   >
                     {t.adminImportCatalog}
-                  </button>
-                  <button type="button" className="btn btn-primary admin-dash-card" onClick={() => setView("complaints")}>
-                    Manage complaints
-                  </button>
-                  <button type="button" className="btn btn-primary admin-dash-card" onClick={openSeasonal} disabled={busy}>
-                    {t.adminSeasonalTitle}
                   </button>
                   <input
                     ref={importInputRef}
                     type="file"
                     accept="application/json,.json"
                     hidden
-                    onChange={onImportCatalogFile}
+                    onChange={onImportCatalog}
                   />
                 </div>
                 {error ? <p className="error-text">{error}</p> : null}
@@ -779,7 +780,7 @@ export default function AdminPanel({ open, onClose, t }) {
                     key={section.id}
                     type="button"
                     role="menuitem"
-                    className="btn btn-primary admin-edit-section-btn"
+                    className="admin-edit-section-btn"
                     onClick={() => selectEditSection(section.id)}
                     disabled={busy}
                   >
@@ -797,9 +798,6 @@ export default function AdminPanel({ open, onClose, t }) {
                 imagePreview={imagePreview}
                 onPickImage={onPickImage}
                 onTranslate={onTranslate}
-                onAutoTranslate={(field) =>
-                  fillArabic(field, { overwrite: false }).catch(() => {})
-                }
                 translating={translating}
                 onSubmit={onSaveNew}
                 onCancel={goDashboard}
@@ -811,7 +809,7 @@ export default function AdminPanel({ open, onClose, t }) {
 
             {view === "edit-services" ? (
               <div className="admin-layout">
-                <div className="admin-sidebar">
+                <aside className="admin-sidebar" aria-label="Services">
                   {services.map((service) => (
                     <button
                       key={service.id}
@@ -819,23 +817,23 @@ export default function AdminPanel({ open, onClose, t }) {
                       className={`admin-service-btn${selectedId === service.id ? " active" : ""}`}
                       onClick={() => onSelectService(service.id)}
                     >
-                      <strong>
-                        {service.icon} {service.nameEn}
-                      </strong>
+                      <span>
+                        {service.icon} {service.nameEn}{service.popular ? ` · 🔥 ${t.popularBadge}` : ""}
+                      </span>
                       <small>
                         {service.offerType && service.offerType !== "none"
                           ? Date.parse(service.offerExpiresAt) <= Date.now()
                             ? t.offerExpiredAdmin
                             : service.offerType === "eid"
                               ? t.offerEid
-                              : t.offerSpecial
+                              : service.offerType === "newYear" ? t.offerNewYear : t.offerSpecial
                           : service.outOfStock
                           ? t.outOfStock
                           : `${service.prices.month} / ${service.prices.year} QAR`}
                       </small>
                     </button>
                   ))}
-                </div>
+                </aside>
                 <ServiceForm
                   t={t}
                   draft={draft}
@@ -843,9 +841,6 @@ export default function AdminPanel({ open, onClose, t }) {
                   imagePreview={imagePreview}
                   onPickImage={onPickImage}
                   onTranslate={onTranslate}
-                  onAutoTranslate={(field) =>
-                    fillArabic(field, { overwrite: false }).catch(() => {})
-                  }
                   translating={translating}
                   onSubmit={onSaveEditService}
                   onCancel={cancelServiceEdit}
@@ -858,59 +853,8 @@ export default function AdminPanel({ open, onClose, t }) {
               </div>
             ) : null}
 
-            {view === "seasonal" && (
-              settingsDraft ? (
-                <form className="admin-editor seasonal-editor" onSubmit={onSaveSeasonal}>
-                  <label>
-                    {t.adminSeasonLabel}
-                    <select value={settingsDraft.seasonal.season} disabled={busy}
-                      onChange={(e) => setSettingsDraft((d) => ({ ...d, seasonal: { ...d.seasonal, season: e.target.value } }))}>
-                      {SEASONS.map((season) => <option key={season} value={season}>{t.seasonNames[season]}</option>)}
-                    </select>
-                  </label>
-                  <label>
-                    {t.adminAnimationLabel}
-                    <select value={settingsDraft.seasonal.enabled ? "on" : "off"} disabled={busy}
-                      onChange={(e) => setSettingsDraft((d) => ({ ...d, seasonal: { ...d.seasonal, enabled: e.target.value === "on" } }))}>
-                      <option value="on">{t.adminAnimationOn}</option>
-                      <option value="off">{t.adminAnimationOff}</option>
-                    </select>
-                  </label>
-                  <label>
-                    {t.adminSpeedLabel}
-                    <select value={settingsDraft.seasonal.speed} disabled={busy}
-                      onChange={(e) => setSettingsDraft((d) => ({ ...d, seasonal: { ...d.seasonal, speed: e.target.value } }))}>
-                      {SEASON_SPEEDS.map((speed) => <option key={speed} value={speed}>{t.seasonSpeedNames[speed]}</option>)}
-                    </select>
-                  </label>
-                  <label>
-                    {t.adminSizeLabel}
-                    <select value={settingsDraft.seasonal.size} disabled={busy}
-                      onChange={(e) => setSettingsDraft((d) => ({ ...d, seasonal: { ...d.seasonal, size: e.target.value } }))}>
-                      {SEASON_SIZES.map((size) => <option key={size} value={size}>{t.seasonSizeNames[size]}</option>)}
-                    </select>
-                  </label>
-                  <label>
-                    {t.adminDensityLabel}
-                    <select value={settingsDraft.seasonal.density} disabled={busy}
-                      onChange={(e) => setSettingsDraft((d) => ({ ...d, seasonal: { ...d.seasonal, density: e.target.value } }))}>
-                      {SEASON_DENSITIES.map((density) => <option key={density} value={density}>{t.seasonDensityNames[density]}</option>)}
-                    </select>
-                  </label>
-                  {error && <p className="error-text" role="alert">{error}</p>}
-                  <div className="admin-form-actions">
-                    <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? t.adminWorking : t.adminSave}</button>
-                    <button type="button" className="btn btn-ghost" onClick={goDashboard} disabled={busy}>{t.adminCancel}</button>
-                  </div>
-                </form>
-              ) : (
-                <div className="admin-editor">
-                  {error ? <><p className="error-text" role="alert">{error}</p><button type="button" className="btn btn-primary" onClick={openSeasonal} disabled={busy}>{t.adminRetrySeasonal}</button></> : <p className="catalog-note">{t.adminLoading}</p>}
-                </div>
-              )
-            )}
-
-            {["edit-email", "edit-contact", "edit-about"].includes(view) && !settingsDraft ? (
+            {["edit-email", "edit-contact", "edit-about"].includes(view) &&
+            !settingsDraft ? (
               <p className="catalog-note">{t.adminLoading}</p>
             ) : null}
 
@@ -938,7 +882,11 @@ export default function AdminPanel({ open, onClose, t }) {
                   <button type="submit" className="btn btn-primary" disabled={busy}>
                     {busy ? t.adminWorking : t.adminSave}
                   </button>
-                  <button type="button" className="btn btn-ghost" onClick={() => setView("edit-menu")}>
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    onClick={() => setView("edit-menu")}
+                  >
                     {t.adminCancel}
                   </button>
                 </div>
@@ -973,7 +921,7 @@ export default function AdminPanel({ open, onClose, t }) {
                 ))}
                 <button
                   type="button"
-                  className="btn btn-primary"
+                  className="btn btn-ghost"
                   onClick={() =>
                     setSettingsDraft((d) => ({
                       ...d,
@@ -988,7 +936,11 @@ export default function AdminPanel({ open, onClose, t }) {
                   <button type="submit" className="btn btn-primary" disabled={busy}>
                     {busy ? t.adminWorking : t.adminSave}
                   </button>
-                  <button type="button" className="btn btn-ghost" onClick={() => setView("edit-menu")}>
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    onClick={() => setView("edit-menu")}
+                  >
                     {t.adminCancel}
                   </button>
                 </div>
@@ -1062,7 +1014,11 @@ export default function AdminPanel({ open, onClose, t }) {
                   <button type="submit" className="btn btn-primary" disabled={busy}>
                     {busy ? t.adminWorking : t.adminSave}
                   </button>
-                  <button type="button" className="btn btn-ghost" onClick={() => setView("edit-menu")}>
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    onClick={() => setView("edit-menu")}
+                  >
                     {t.adminCancel}
                   </button>
                 </div>
@@ -1121,15 +1077,13 @@ export default function AdminPanel({ open, onClose, t }) {
           onClose={() => setConfirmDelete(false)}
         >
           <p className="modal-prose">
-            {(t.adminConfirmDeleteBody || "").replace("{name}", selectedService?.nameEn || "")}
+            {(t.adminConfirmDeleteBody || "").replace(
+              "{name}",
+              selectedService?.nameEn || "",
+            )}
           </p>
           <div className="admin-form-actions">
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={busy}
-              onClick={confirmDeleteService}
-            >
+            <button type="button" className="btn btn-danger" disabled={busy} onClick={confirmDeleteService}>
               {busy ? t.adminWorking : t.adminConfirm}
             </button>
             <button type="button" className="btn btn-ghost" onClick={() => setConfirmDelete(false)}>
@@ -1149,7 +1103,6 @@ function ServiceForm({
   imagePreview,
   onPickImage,
   onTranslate,
-  onAutoTranslate,
   translating,
   onSubmit,
   onCancel,
@@ -1166,7 +1119,7 @@ function ServiceForm({
         {t.adminImageUpload}
         <input
           type="file"
-          accept="image/jpeg,.jpg,.jpeg"
+          accept=".jpg,.jpeg,image/jpeg"
           onChange={(e) => onPickImage(e.target.files?.[0])}
           required={requireImage && !imagePreview}
           disabled={disabled}
@@ -1174,30 +1127,30 @@ function ServiceForm({
       </label>
       {imagePreview ? (
         <div className="admin-image-preview">
-          <img src={imagePreview} alt="" />
+          <img src={serviceImagePreviewSrc(imagePreview, draft)} alt="" />
         </div>
       ) : null}
       <div className="admin-field-head">
         <span>{t.adminNameEn}</span>
         <button
           type="button"
-          className="btn btn-primary admin-translate-btn"
+          className="btn btn-ghost admin-translate-btn"
           onClick={() => onTranslate("name")}
           disabled={disabled || Boolean(translating) || !draft.nameEn.trim()}
         >
           {translating === "name" ? t.adminTranslating : t.adminTranslate}
         </button>
       </div>
-      <label>
+      <label className="admin-sr-only" htmlFor="admin-name-en">
         {t.adminNameEn}
-        <input
-          value={draft.nameEn}
-          onChange={(e) => setDraft((d) => ({ ...d, nameEn: e.target.value }))}
-          onBlur={() => onAutoTranslate?.("name")}
-          required
-          disabled={disabled}
-        />
       </label>
+      <input
+        id="admin-name-en"
+        value={draft.nameEn}
+        onChange={(e) => setDraft((d) => ({ ...d, nameEn: e.target.value }))}
+        required
+        disabled={disabled}
+      />
       <label>
         {t.adminNameAr}
         <input
@@ -1211,32 +1164,45 @@ function ServiceForm({
         <span>{t.adminDescEn}</span>
         <button
           type="button"
-          className="btn btn-primary admin-translate-btn"
+          className="btn btn-ghost admin-translate-btn"
           onClick={() => onTranslate("desc")}
           disabled={disabled || Boolean(translating) || !draft.descriptionEn.trim()}
         >
           {translating === "desc" ? t.adminTranslating : t.adminTranslate}
         </button>
       </div>
-      <label>
+      <label className="admin-sr-only" htmlFor="admin-desc-en">
         {t.adminDescEn}
-        <textarea
-          value={draft.descriptionEn}
-          onChange={(e) => setDraft((d) => ({ ...d, descriptionEn: e.target.value }))}
-          onBlur={() => onAutoTranslate?.("desc")}
-          required
-          disabled={disabled}
-        />
       </label>
+      <textarea
+        id="admin-desc-en"
+        value={draft.descriptionEn}
+        onChange={(e) =>
+          setDraft((d) => ({ ...d, descriptionEn: e.target.value }))
+        }
+        required
+        disabled={disabled}
+      />
       <label>
         {t.adminDescAr}
         <textarea
           value={draft.descriptionAr}
-          onChange={(e) => setDraft((d) => ({ ...d, descriptionAr: e.target.value }))}
+          onChange={(e) =>
+            setDraft((d) => ({ ...d, descriptionAr: e.target.value }))
+          }
           required
           dir="rtl"
           disabled={disabled}
         />
+      </label>
+      <label className="admin-popular-control">
+        <span>🔥 {t.adminPopular}</span>
+        <select value={String(Boolean(draft.popular))} disabled={disabled} onChange={(e) =>
+          setDraft((d) => ({ ...d, popular: e.target.value === "true" }))}>
+          <option value="false">{t.adminAnimationOff}</option>
+          <option value="true">{t.adminAnimationOn}</option>
+        </select>
+        <small className="admin-hint">{t.adminPopularHint}</small>
       </label>
       <label>
         {t.adminOfferType}
@@ -1254,6 +1220,7 @@ function ServiceForm({
           <option value="none">{t.adminOfferNone}</option>
           <option value="eid">{t.offerEid}</option>
           <option value="special">{t.offerSpecial}</option>
+          <option value="newYear">🎉 {t.offerNewYear}</option>
         </select>
       </label>
       {draft.offerType && draft.offerType !== "none" ? (
@@ -1317,7 +1284,12 @@ function ServiceForm({
           {t.adminCancel}
         </button>
         {showDelete ? (
-          <button type="button" className="btn btn-ghost" onClick={onDelete}>
+          <button
+            type="button"
+            className="btn btn-danger"
+            onClick={onDelete}
+            disabled={busy || disabled}
+          >
             {t.adminDelete}
           </button>
         ) : null}

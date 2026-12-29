@@ -1,3 +1,6 @@
+import { isWebsiteTheme, normalizeWebsiteTheme } from "../../../shared/websiteTheme.js";
+import { isButtonHover, normalizeButtonHover } from "../../../shared/buttonHover.js";
+import { isThemeSettings, normalizeThemeSettings, normalizePopular } from "../../../shared/themeCustomization.js";
 import fs from 'node:fs/promises';
 import mysql from 'mysql2/promise';
 import { DEFAULT_SETTINGS } from '../config/defaults.js';
@@ -17,6 +20,12 @@ export function createPool(env = process.env) {
 export async function createSchema(db) {
   const sql = await fs.readFile(new URL('../../sql/schema.sql', import.meta.url), 'utf8');
   for (const statement of sql.split(';').filter(s => s.trim())) await db.query(statement);
+  // Additive badge column for existing Qatar databases; no service values are changed.
+  const [popularColumns] = await db.query("SHOW COLUMNS FROM services LIKE 'popular'");
+  if (!popularColumns.length) {
+    try { await db.query('ALTER TABLE services ADD COLUMN popular TINYINT(1) NOT NULL DEFAULT 0'); }
+    catch (error) { if (error.code !== 'ER_DUP_FIELDNAME') throw error; }
+  }
 }
 
 export async function transaction(pool, fn) {
@@ -33,7 +42,7 @@ export function serviceFromRow(row) {
   const result = { id: row.id };
   for (const [key, column] of Object.entries(columns)) result[key] = row[column];
   return { ...result, prices: { month: Number(row.price_month), year: Number(row.price_year) },
-    outOfStock: Boolean(row.out_of_stock), offerType: row.offer_type,
+    outOfStock: Boolean(row.out_of_stock), popular: Boolean(row.popular), offerType: row.offer_type,
     offerExpiresAt: row.offer_expires_at ? new Date(row.offer_expires_at).toISOString() : null,
     hasCustomImage: Boolean(row.image_url || row.image_blob),
     imageSrc: row.image_blob ? `data:${row.image_blob[0] === 0x89 ? 'image/png' : row.image_blob[0] === 0x47 ? 'image/gif' : row.image_blob[0] === 0x52 ? 'image/webp' : 'image/jpeg'};base64,${row.image_blob.toString('base64')}` : null };
@@ -62,8 +71,12 @@ export function validateService(input, current = {}) {
   }
   const flag = input.outOfStock ?? input.out_of_stock;
   out.outOfStock = flag === undefined ? (out.prices.month === 0 || out.prices.year === 0) : [true, 1, '1', 'true'].includes(flag);
+
   if (out.outOfStock) out.prices = { month: 0, year: 0 };
-  try { Object.assign(out, normalizeOfferFields(input, current.offerType ? current : null)); }
+  try {
+    out.popular = normalizePopular(input.popular, current.popular);
+    Object.assign(out, normalizeOfferFields(input, current.offerType ? current : null));
+  }
   catch (error) { bad(error.message); }
   if (!Number.isInteger(Number(out.sortOrder))) bad('Invalid sort order.');
   if (out.imageUrl && !/^(\/|https?:\/\/)/.test(out.imageUrl)) bad('Invalid image URL.');
@@ -71,9 +84,9 @@ export function validateService(input, current = {}) {
 }
 export async function saveService(db, id, input, current = null, imageBlob) {
   const s = validateService(input, current || {});
-  const fields = Object.values(columns).concat(['price_month', 'price_year', 'out_of_stock', 'offer_type', 'offer_expires_at']);
+  const fields = Object.values(columns).concat(['price_month', 'price_year', 'out_of_stock', 'popular', 'offer_type', 'offer_expires_at']);
   const values = Object.keys(columns).map(k => s[k]);
-  values.push(s.prices.month, s.prices.year, Number(s.outOfStock), s.offerType,
+  values.push(s.prices.month, s.prices.year, Number(s.outOfStock), Number(s.popular), s.offerType,
     s.offerExpiresAt ? new Date(s.offerExpiresAt) : null);
   if (imageBlob === undefined && current && input.imageUrl !== undefined && input.imageUrl !== current.imageUrl) imageBlob = null;
   if (imageBlob !== undefined) { fields.push('image_blob'); values.push(imageBlob); }
@@ -88,14 +101,22 @@ export async function getSettings(db) {
     try { settings[row.key] = JSON.parse(row.value); } catch { settings[row.key] = row.value; }
   }
   settings.seasonal = normalizeSeasonalSettings(settings.seasonal);
+  settings.buttonHover = normalizeButtonHover(settings.buttonHover);
+  settings.websiteTheme = normalizeWebsiteTheme(settings.websiteTheme);
+  for (const key of ['cardTheme', 'footerTheme']) settings[key] = normalizeThemeSettings(key, settings[key]);
   return settings;
 }
 export function validateSettings(input) {
   const out = {};
   for (const key of Object.keys(DEFAULT_SETTINGS)) if (input[key] !== undefined) out[key] = input[key];
+  if (out.websiteTheme !== undefined && !isWebsiteTheme(out.websiteTheme)) bad("Invalid website theme settings.");
+  if (out.buttonHover !== undefined && !isButtonHover(out.buttonHover)) bad("Invalid button hover effect.");
   if (out.seasonal !== undefined) {
     if (!isSeasonalSettings(out.seasonal)) bad('Invalid seasonal settings: choose a season, animation ON/OFF, speed, size and density.');
     out.seasonal = normalizeSeasonalSettings(out.seasonal);
+  }
+  for (const key of ['cardTheme', 'footerTheme']) {
+    if (out[key] !== undefined && !isThemeSettings(key, out[key])) bad('Invalid ' + key + ' settings.');
   }
   if (out.complaintEmail !== undefined && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(out.complaintEmail)) bad('Invalid email address.');
   if (out.whatsappNumbers !== undefined) {
@@ -125,6 +146,10 @@ export async function putSettings(db, input) {
     if (input.seasonal.density === undefined) patch.seasonal.density = current.density;
   }
   if (patch.socialLinks) patch.socialLinks = { ...(await getSettings(db)).socialLinks, ...patch.socialLinks };
+  for (const key of ['cardTheme', 'footerTheme']) {
+    if (patch[key] !== undefined) patch[key] = normalizeThemeSettings(key, patch[key], (await getSettings(db))[key]);
+  }
+  if (patch.websiteTheme !== undefined) patch.websiteTheme = normalizeWebsiteTheme(patch.websiteTheme, (await getSettings(db)).websiteTheme);
   for (const [key, value] of Object.entries(patch)) await db.execute(
     'INSERT INTO settings (`key`,value) VALUES (?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)', [key, JSON.stringify(value)]);
   return getSettings(db);

@@ -123,6 +123,7 @@ async function requestJson(path, { method = "GET", body, token, formData } = {})
   let res;
   try {
     res = await fetch(apiUrl(path), {
+      cache: "no-store",
       method,
       headers,
       body: formData || (body !== undefined ? JSON.stringify(body) : undefined),
@@ -181,6 +182,7 @@ export async function adminCreateService(token, payload, imageFile) {
   if (payload.outOfStock !== undefined) {
     formData.append("outOfStock", String(Boolean(payload.outOfStock)));
   }
+  if (payload.popular !== undefined) formData.append("popular", String(Boolean(payload.popular)));
   if (payload.offerType !== undefined) {
     formData.append("offerType", payload.offerType || "none");
   }
@@ -217,7 +219,8 @@ export async function adminSaveService(token, id, payload, imageFile) {
     if (payload.outOfStock !== undefined) {
       formData.append("outOfStock", String(Boolean(payload.outOfStock)));
     }
-    if (payload.offerType !== undefined) {
+    if (payload.popular !== undefined) formData.append("popular", String(Boolean(payload.popular)));
+  if (payload.offerType !== undefined) {
       formData.append("offerType", payload.offerType || "none");
     }
     if (payload.offerExpiresAt !== undefined) {
@@ -250,7 +253,7 @@ export function notifyServicesUpdated(services) {
   }
   window.dispatchEvent(
     new CustomEvent("gs:services-updated", {
-      detail: Array.isArray(services) ? { services } : undefined,
+      detail: Array.isArray(services) ? { services:initialCatalog } : undefined,
     }),
   );
 }
@@ -266,8 +269,8 @@ export async function adminSaveSettings(token, patch) {
     token,
     body: patch,
   });
-  window.dispatchEvent(new Event("gs:settings-updated"));
   rememberLiveSettings(data.settings);
+  window.dispatchEvent(new CustomEvent("gs:settings-updated", {detail:data.settings}));
   return data.settings;
 }
 
@@ -344,10 +347,21 @@ export function getCachedPublicServices() {
 }
 
 export function rememberLiveServices(services) {
-  if (Array.isArray(services)) writeLiveCache(LIVE_SERVICES_KEY, services);
+  if (Array.isArray(services)) {
+    initialCatalog=services.map(service => {
+      if (service?.id && service.imageSrc?.startsWith("data:")) return {...service,imageSrc:apiUrl("/api/services/"+encodeURIComponent(service.id)+"/image")};
+      return service;
+    });
+    writeLiveCache(LIVE_SERVICES_KEY, initialCatalog);
+  }
 }
 
-export async function fetchPublicServices() {
+let pendingCatalog;
+export function fetchPublicServices() {
+  if (!pendingCatalog) pendingCatalog = loadCatalog().finally(() => { pendingCatalog = null; });
+  return pendingCatalog;
+}
+async function loadCatalog() {
   if (await hasBackendApi()) {
     try {
       const data = await requestJson("/api/services");
@@ -359,9 +373,7 @@ export async function fetchPublicServices() {
       /* use last live catalog */
     }
   }
-  const cached = readLiveCache(LIVE_SERVICES_KEY);
-  if (Array.isArray(cached)) return cached;
-  return [];
+  throw new Error("Catalog unavailable");
 }
 
 export function rememberLiveSettings(settings) {
@@ -381,4 +393,18 @@ export async function fetchPublicSettings() {
     }
   }
   return readLiveCache(LIVE_SETTINGS_KEY);
+}
+
+// The server bootstrap keeps first paint current, without exposing any admin data.
+let initialCatalog;
+try { const value=JSON.parse(document.getElementById("initial-public-catalog")?.textContent || "null"); if (Array.isArray(value)) { initialCatalog=value; rememberLiveServices(value); } } catch { /* no server bootstrap */ }
+export function cachedPublicServices() { return initialCatalog ?? getCachedPublicServices(); }
+export const cachedPublicSettings = getCachedPublicSettings;
+export async function adminDownloadCatalogBackup(token) {
+  return new Blob([JSON.stringify(await adminExportState(token),null,2)], {type:"application/json"});
+}
+export async function adminUploadCatalogBackup(token,file) {
+  const snapshot=JSON.parse(await file.text());
+  if (!snapshot || !Array.isArray(snapshot.services) || !snapshot.settings || typeof snapshot.settings !== "object") throw new Error("Invalid admin-state.json catalog backup.");
+  return adminImportState(token,snapshot);
 }

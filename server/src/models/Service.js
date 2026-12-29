@@ -1,3 +1,4 @@
+import { normalizePopular } from "../../../shared/themeCustomization.js";
 import { getDb, SERVICE_UPLOADS_DIR } from "../db/connection.js";
 import { persistAdminState } from "../db/persist.js";
 import fs from "fs";
@@ -9,7 +10,7 @@ import {
   parseOfferExpiry,
 } from "../../../shared/offers.js";
 
-function rowToService(row) {
+function rowToService(row, inlineImage = true) {
   if (!row) return null;
   const outOfStock = Boolean(row.out_of_stock);
   const month = outOfStock ? 0 : Number(row.price_month);
@@ -27,9 +28,12 @@ function rowToService(row) {
     descriptionAr: row.description_ar,
     prices: { month, year },
     imageUrl: row.image_url || null,
-    imageSrc: blobToDataUrl(row.image_blob),
+    imageSrc: inlineImage
+      ? blobToDataUrl(row.image_blob)
+      : (row.image_blob ? `/api/services/${encodeURIComponent(row.id)}/image` : null),
     hasCustomImage: Boolean(row.image_url || row.image_blob),
     outOfStock,
+    popular: Boolean(row.popular),
     offerType,
     offerExpiresAt: offerType === OFFER_TYPES.NONE ? null : row.offer_expires_at || null,
     sortOrder: row.sort_order,
@@ -100,15 +104,20 @@ function blobToDataUrl(value) {
   return `data:${blobMime(buf)};base64,${buf.toString("base64")}`;
 }
 
-export function listServices() {
+function serviceRows() {
   const rows = getDb()
     .prepare("SELECT * FROM services ORDER BY sort_order ASC, name_en ASC")
     .all();
-  return rows.map(rowToService);
+  return rows;
+}
+
+export function listServices() {
+  return serviceRows().map(row => rowToService(row));
 }
 
 export function listPublicServices(now = Date.now()) {
-  return listServices().filter((service) => !isExpiredOffer(service, now));
+  return serviceRows().map(row => rowToService(row, false))
+    .filter(service => !isExpiredOffer(service, now));
 }
 
 export function getServiceById(id) {
@@ -163,11 +172,13 @@ export function insertService(data, options = {}) {
     `INSERT INTO services (
       id, icon, accent, type_en, type_ar, name_en, name_ar,
       description_en, description_ar, price_month, price_year,
-      image_url, image_blob, out_of_stock, offer_type, offer_expires_at, sort_order, updated_at
+      image_url, image_blob, out_of_stock, popular, offer_type, offer_expires_at,
+      sort_order, updated_at
     ) VALUES (
       @id, @icon, @accent, @typeEn, @typeAr, @nameEn, @nameAr,
       @descriptionEn, @descriptionAr, @priceMonth, @priceYear,
-      @imageUrl, @imageBlob, @outOfStock, @offerType, @offerExpiresAt, @sortOrder, datetime('now')
+      @imageUrl, @imageBlob, @outOfStock, @popular, @offerType, @offerExpiresAt,
+      @sortOrder, datetime('now')
     )`,
   ).run({
     id: data.id,
@@ -184,6 +195,7 @@ export function insertService(data, options = {}) {
     imageUrl,
     imageBlob: data.imageBlob || null,
     outOfStock: outOfStock ? 1 : 0,
+    popular: normalizePopular(data.popular) ? 1 : 0,
     offerType: offer.offerType,
     offerExpiresAt: offer.offerExpiresAt,
     sortOrder: data.sortOrder ?? minOrder,
@@ -197,7 +209,7 @@ export function insertService(data, options = {}) {
   return created;
 }
 
-export function updateService(id, patch) {
+export function updateService(id, patch, options = {}) {
   const current = getServiceById(id);
   if (!current) return null;
 
@@ -240,12 +252,9 @@ export function updateService(id, patch) {
     priceMonth: outOfStock ? 0 : nextPrices.month,
     priceYear: outOfStock ? 0 : nextPrices.year,
     outOfStock: outOfStock ? 1 : 0,
+    popular: normalizePopular(patch.popular, current.popular) ? 1 : 0,
     offerType: offer.offerType,
     offerExpiresAt: offer.offerExpiresAt,
-    sortOrder:
-      patch.sortOrder !== undefined && Number.isFinite(Number(patch.sortOrder))
-        ? Number(patch.sortOrder)
-        : current.sortOrder,
   };
 
   getDb()
@@ -264,9 +273,9 @@ export function updateService(id, patch) {
         price_month = @priceMonth,
         price_year = @priceYear,
         out_of_stock = @outOfStock,
+        popular = @popular,
         offer_type = @offerType,
         offer_expires_at = @offerExpiresAt,
-        sort_order = @sortOrder,
         updated_at = datetime('now')
       WHERE id = @id`,
     )
@@ -277,7 +286,7 @@ export function updateService(id, patch) {
   }
 
   const updated = getServiceById(id);
-  persistAdminState();
+  if (options.persist !== false) persistAdminState();
   return updated;
 }
 
@@ -313,4 +322,9 @@ export function replaceAllServices(services) {
   replace(rows);
   persistAdminState();
   return listServices();
+}
+
+export function seedServicesIfEmpty(_defaults) {
+  // Boot-time factory fill lives only in seedDatabase() for true first boot.
+  return false;
 }

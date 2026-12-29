@@ -1,3 +1,4 @@
+import { sendStorefront } from "../storefront.js";
 import express from 'express';
 import cors from 'cors';
 import multer from 'multer';
@@ -81,7 +82,7 @@ export async function createApp(pool, dataDir) {
   app.get('/api/admin/me', (_req, res) => res.json({ ok: true, role: 'admin' }));
   // Public catalog metadata only: fetch uploaded images separately through the existing image endpoint.
   const publicServices = async () => {
-    const [rows] = await pool.query('SELECT id, icon, accent, type_en, type_ar, name_en, name_ar, description_en, description_ar, image_url, sort_order, price_month, price_year, out_of_stock, offer_type, offer_expires_at, image_blob IS NOT NULL AS has_blob FROM services ORDER BY sort_order, name_en');
+    const [rows] = await pool.query('SELECT id, icon, accent, type_en, type_ar, name_en, name_ar, description_en, description_ar, image_url, sort_order, price_month, price_year, out_of_stock, popular, offer_type, offer_expires_at, image_blob IS NOT NULL AS has_blob FROM services ORDER BY sort_order, name_en');
     return rows.map(row => ({
       ...serviceFromRow(row),
       hasCustomImage: Boolean(row.image_url || row.has_blob),
@@ -184,20 +185,7 @@ export async function createApp(pool, dataDir) {
   app.use('/api', (_req, res) => res.status(404).json({ error: 'API route not found.' }));
   const dist = path.join(root, 'client/dist');
   const sendPage = wrap(async (req, res) => {
-    let html = await fs.readFile(path.join(dist, 'index.html'), 'utf8');
-    if (/^\/complaint\/?$/.test(req.path)) {
-      html = html.replaceAll('https://premiumstoreqar.com/"', 'https://premiumstoreqar.com/complaint"')
-        .replace(/<title>.*?<\/title>/, '<title>Submit a Complaint — Premium Store Qatar</title>')
-        .replace(/<meta name="description"[^>]*>/, '<meta name="description" content="Contact Premium Store Qatar about an issue with your subscription." />')
-        .replace(/<link rel="preload" as="image"[^>]*>/, '');
-      return res.set('Cache-Control', 'no-store').type('html').send(html);
-    }
-    let catalog = null;
-    try { catalog = await publicServices(); }
-    catch (error) { console.error('Initial catalog unavailable:', error.code || error.name); }
-    const json = JSON.stringify(catalog).replace(/</g, '\\u003c');
-    const bootstrap = '<script type="application/json" id="initial-public-catalog">' + json + '</script>';
-    res.set('Cache-Control', 'no-store').type('html').send(html.replace('<head>', () => '<head>' + bootstrap));
+    await sendStorefront(req, res, dist, publicServices, () => getSettings(pool));
   });
   app.get(['/', '/index.html'], sendPage);
   app.use(express.static(dist, { index: false }));

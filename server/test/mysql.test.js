@@ -7,6 +7,8 @@ import request from 'supertest';
 import { createPool, createSchema, validateService, validateSettings, getSettings } from '../src/mysql/store.js';
 import { createApp, importState } from '../src/mysql/app.js';
 import { hashPassword, verifyPassword } from '../src/mysql/auth.js';
+import { DEFAULT_CARD_THEME, DEFAULT_FOOTER_THEME } from '../../shared/themeCustomization.js';
+import { DEFAULT_WEBSITE_THEME, websiteFooterScene } from '../../shared/websiteTheme.js';
 import { seasonalParticleCount, winterSnowflakeCount } from '../../shared/seasonal.js';
 
 test('MySQL configuration fails closed instead of falling back to JSON', () => {
@@ -147,9 +149,14 @@ test('MySQL end-to-end: edits, deletion, images, import rollback, complaint reso
     await request(app).put('/api/admin/settings').set(auth).send({ seasonal: { ...seasonal, enabled: false } }).expect(200);
     assert.equal((await request(app).get('/api/settings')).body.settings.seasonal.enabled, false);
     await request(app).put('/api/admin/settings').set(auth).send({ seasonal }).expect(200);
+    const themePatch = { websiteTheme: {...DEFAULT_WEBSITE_THEME, theme:'clay',introSpeed:'cinematic'}, cardTheme:{...DEFAULT_CARD_THEME,theme:'gold',layout:'horizontal',sizeMode:'custom',width:310,height:220},footerTheme:{...DEFAULT_FOOTER_THEME,theme:'aurora'},buttonHover:'liquid' };
+    await request(app).put('/api/admin/settings').set(auth).send(themePatch).expect(200);
+    assert.equal((await getSettings(pool)).websiteTheme.theme,'clay');
+    assert.equal((await getSettings(pool)).cardTheme.width,310);
+    await request(app).put('/api/admin/settings').set(auth).send({websiteTheme:{theme:'invalid'}}).expect(400);
     const created = await request(app).post('/api/admin/services').set(auth).send({ nameEn: 'Custom', nameAr: 'اختبار', prices: { month: 7.125, year: 77 } }).expect(201);
     const id = created.body.service.id;
-    await request(app).put(`/api/admin/services/${id}`).set(auth).send({ prices: { month: 11, year: 111 }, offerType: 'special', offerExpiresAt: '2099-01-01T00:00:00Z' }).expect(200);
+    await request(app).put(`/api/admin/services/${id}`).set(auth).send({ prices: { month: 11, year: 111 }, popular: true, offerType: 'newYear', offerExpiresAt: '2099-01-01T00:00:00Z' }).expect(200);
     const png = Buffer.from('89504e470d0a1a0a00000000', 'hex');
     const uploaded = await request(app).put(`/api/admin/services/${id}`).set(auth).attach('image', png, { filename: 'image.png', contentType: 'image/png' }).expect(200);
     await request(app).get(uploaded.body.service.imageUrl).expect(200);
@@ -161,7 +168,7 @@ test('MySQL end-to-end: edits, deletion, images, import rollback, complaint reso
     assert.equal((await getSettings(pool)).aboutEn, 'Saved text');
     await request(app).post('/api/admin/catalog/sync').set(auth).expect(409);
     const snapshot = (await request(app).get('/api/admin/state').set(auth).expect(200)).body;
-    assert.equal(snapshot.services[0].prices.month, 11); assert.ok(snapshot.services[0].imageBase64);
+    assert.equal(snapshot.services[0].prices.month, 11); assert.ok(snapshot.services[0].imageBase64); assert.equal(snapshot.services[0].popular,true); assert.equal(snapshot.services[0].offerType,'newYear'); assert.deepEqual(snapshot.settings.websiteTheme,themePatch.websiteTheme);
     const invalid = structuredClone(snapshot); invalid.services.push({ ...invalid.services[0] });
     await request(app).post('/api/admin/state').set(auth).send(invalid).expect(400);
     assert.equal((await request(app).get('/api/services')).body.services.length, 1);
@@ -180,7 +187,8 @@ test('MySQL end-to-end: edits, deletion, images, import rollback, complaint reso
     app = await createApp(pool, dir);
     const freshAuth = { Authorization: `Bearer ${await login()}` };
     const live = (await request(app).get('/api/services').expect(200)).body.services;
-    assert.equal(live[0].prices.month, 11); assert.equal(live[0].nameAr, 'اختبار');
+    assert.equal(live[0].prices.month, 11); assert.equal(live[0].nameAr, 'اختبار'); assert.equal(live[0].popular,true); assert.equal(live[0].offerType,'newYear');
+    const savedTheme=(await getSettings(pool)); for(const k of Object.keys(themePatch)) assert.deepEqual(savedTheme[k],themePatch[k]);
     assert.equal((await request(app).get('/api/settings')).body.settings.aboutEn, 'Saved text');
     assert.deepEqual((await request(app).get('/api/settings')).body.settings.seasonal, seasonal);
     const complaints = (await request(app).get('/api/admin/complaints').set(freshAuth).expect(200)).body.complaints;
@@ -190,4 +198,31 @@ test('MySQL end-to-end: edits, deletion, images, import rollback, complaint reso
     app.locals.cleanup(); app = await createApp(pool, dir);
     assert.deepEqual((await request(app).get('/api/services')).body.services, []);
   } finally { app?.locals.cleanup(); await pool.end(); await fs.rm(dir, { recursive: true, force: true }); }
+});
+
+test('all Qatar theme choices validate and use independent, normalized defaults', async () => {
+  const empty = {query:async()=>[[]]};
+  const settings = await getSettings(empty);
+  assert.deepEqual(settings.websiteTheme,DEFAULT_WEBSITE_THEME);
+  assert.deepEqual(settings.cardTheme,DEFAULT_CARD_THEME);
+  assert.deepEqual(settings.footerTheme,DEFAULT_FOOTER_THEME);
+  assert.equal(websiteFooterScene({theme:'prism'}),'prism');
+  assert.equal(websiteFooterScene({theme:'prism',footerOverride:true}),null);
+  assert.throws(()=>validateSettings({websiteTheme:{theme:'fake'}}),/Invalid website theme/);
+  assert.throws(()=>validateSettings({cardTheme:{width:99999}}),/Invalid cardTheme/);
+  assert.throws(()=>validateSettings({buttonHover:'fake'}),/Invalid button hover/);
+  const service = validateService({ nameEn:'Offer',prices:{month:11,year:20},popular:'true',offerType:'newYear',offerExpiresAt:'2099-01-01T00:00:00Z' });
+  assert.equal(service.popular,true); assert.equal(service.offerType,'newYear'); assert.equal(service.prices.month,11);
+});
+test('badge schema upgrade is additive and idempotent with no catalog writes', async () => {
+  let exists=false; const queries=[];
+  const db={query:async(sql)=>{
+    queries.push(sql);
+    if(sql.startsWith("SHOW COLUMNS FROM services"))return [exists?[{Field:'popular'}]:[]];
+    if(sql.startsWith("ALTER TABLE services ADD COLUMN popular"))exists=true;
+    return [[]];
+  }};
+  await createSchema(db); await createSchema(db);
+  assert.equal(queries.filter(x=>x.startsWith("ALTER TABLE services ADD COLUMN popular")).length,1);
+  assert.equal(queries.filter(x=>/^\s*(DELETE|UPDATE|TRUNCATE|DROP)\s/i.test(x)).length,0);
 });

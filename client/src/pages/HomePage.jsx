@@ -1,37 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import CatalogSearch from "../components/CatalogSearch.jsx";
+import CatalogSearchBar from "../components/CatalogSearchBar.jsx";
 import ServicesSection from "../components/ServicesSection.jsx";
 import { UiIcon } from "../components/UiIcon.jsx";
 import ViewPlansModal from "../components/ViewPlansModal.jsx";
-import { filterServices } from "../data/catalog.js";
-import { rememberLiveServices } from "../lib/adminApi.js";
+import { fetchServices } from "../data/catalog.js";
+import { cachedPublicServices } from "../lib/adminApi.js";
 import { categories, categoryOf } from "../data/categories.js";
-import wideHero from "../hero-wide.webp";
-import smallHero from "../hero-small.webp";
+import { filterCatalog } from "../lib/filterCatalog.js";
 import { filterPublicServices } from "@shared/offers.js";
-
-function initialServices() {
-  try {
-    const data = JSON.parse(document.getElementById("initial-public-catalog")?.textContent || "null");
-    return Array.isArray(data) ? data : null;
-  } catch { return null; }
-}
 
 export default function HomePage({ lang, t }) {
   const [services, setServices] = useState(
-    () => initialServices(),
+    () => {
+      const cached = cachedPublicServices();
+      return cached?.length ? cached : null;
+    },
   );
-  const [loadError, setLoadError] = useState("");
+  const [loadError, setLoadError] = useState(false);
   const [plansService, setPlansService] = useState(null);
-  const [searchQuery, setSearchQuery] = useState("");
-  const searchRef = useRef(null);
+  const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
-  const catalog = useMemo(() => filterPublicServices(services || []), [services]);
-  const visibleServices = useMemo(() => {
-    const list = category === "all" ? catalog : catalog.filter(item => categoryOf(item) === category);
-    return filterServices(list, searchQuery);
-  }, [catalog, category, searchQuery]);
 
   useEffect(() => {
     // Keep first paint at the hero — never auto-jump to Popular Subscriptions.
@@ -50,29 +39,20 @@ export default function HomePage({ lang, t }) {
       if (Array.isArray(fromEvent)) {
         if (!cancelled) {
           setServices(fromEvent);
-          setLoadError("");
+          setLoadError(false);
         }
         return;
       }
-      fetch("/api/services", { cache: "no-store" })
-        .then(async response => {
-          if (!response.ok) throw new Error("Catalog request failed");
-          const data = await response.json();
-          if (!Array.isArray(data.services)) throw new Error("Invalid catalog response");
-          return data.services;
-        })
+      fetchServices()
         .then((list) => {
-          if (!cancelled) {
-            if (request !== revision) return;
-            rememberLiveServices(list);
+          if (!cancelled && request === revision && Array.isArray(list)) {
             setServices(list);
-            setLoadError("");
+            setLoadError(false);
           }
         })
         .catch(() => {
-          if (!cancelled) {
-            if (request !== revision) return;
-            setLoadError(t.servicesLoadFallback);
+          if (!cancelled && request === revision) {
+            setLoadError(true);
           }
         });
     };
@@ -82,7 +62,14 @@ export default function HomePage({ lang, t }) {
       cancelled = true;
       window.removeEventListener("gs:services-updated", load);
     };
-  }, [t.servicesLoadFallback]);
+  }, []);
+
+  const visibleServices = useMemo(
+    () => filterCatalog(filterPublicServices(services || []).filter(
+      item => category === "all" || categoryOf(item) === category
+    ), query),
+    [services, query, category],
+  );
 
   // A featured link can point to a card hidden by the current category or search.
   const { hash, key } = useLocation();
@@ -90,11 +77,11 @@ export default function HomePage({ lang, t }) {
   useEffect(() => {
     if (!hash || hash === "#services" || hash === "#top" || lastJump.current === key) return;
     const id = hash.slice(1);
-    if (!catalog.some((service) => service.id === id)) return;
+    if (!services?.some((service) => service.id === id)) return;
     const card = document.getElementById(id);
     if (!card) {
       setCategory("all");
-      setSearchQuery("");
+      setQuery("");
       return;
     }
     lastJump.current = key;
@@ -104,7 +91,7 @@ export default function HomePage({ lang, t }) {
     const header = document.querySelector(".site-header");
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({ top: top - (header?.offsetHeight || 0) - 12, behavior: reduce ? "instant" : "smooth" });
-  }, [hash, key, catalog, visibleServices]);
+  }, [hash, key, services, visibleServices]);
 
   const headline = t.heroHeadlineParts || {
     before: t.heroHeadline,
@@ -113,23 +100,15 @@ export default function HomePage({ lang, t }) {
   };
 
   const scrollToServices = () => {
-    document.getElementById("services")?.scrollIntoView({ behavior: "smooth" });
+    document.getElementById("services")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
 
   return (
     <main className="home-main">
-      <section className="hero-banner" id="top">
-        <img
-          className="hero-banner-photo"
-          src={wideHero}
-          srcSet={`${smallHero} 780w, ${wideHero} 1440w`}
-          sizes="100vw"
-          fetchPriority="high"
-          width="1440"
-          height="736"
-          alt=""
-          decoding="async"
-        />
+      <section
+        className="hero-banner"
+        id="top"
+      >
         <div className="hero-banner-media" aria-hidden="true" />
         <div className="container hero">
           <div className="hero-layout">
@@ -171,8 +150,10 @@ export default function HomePage({ lang, t }) {
                 </button>
               </div>
               <ul className="hero-trust">
-                {t.heroTrust.map((item, index) => (
-                  <li key={item.title} style={{ animationDelay: `${0.22 + index * 0.08}s` }}>
+                {t.heroTrust.map((item) => (
+                  <li
+                    key={item.title}
+                  >
                     <span className="hero-trust-icon" aria-hidden="true">
                       <UiIcon name={item.icon} />
                     </span>
@@ -190,12 +171,10 @@ export default function HomePage({ lang, t }) {
 
       <section className="trust-bar-wrap">
         <div className="trust-bar container" aria-label={t.trustBarLabel}>
-          {t.trustBarDetailed.map((item, index) => (
+          {t.trustBarDetailed.map((item) => (
             <div
               key={item.title}
               className="trust-bar-item"
-              data-reveal
-              style={{ "--reveal-delay": `${index * 90}ms` }}
             >
               <span className="trust-icon" aria-hidden="true">
                 <UiIcon name={item.icon} />
@@ -211,16 +190,18 @@ export default function HomePage({ lang, t }) {
 
       <section className="catalog-band" id="services">
         <div className="container catalog">
-          <div className="catalog-header" data-reveal>
+          <div className="catalog-header">
             <h2>
               <span className="catalog-bar" aria-hidden="true" />
               {t.catalogTitle}
             </h2>
-            <CatalogSearch
-              value={searchQuery}
-              onChange={setSearchQuery}
-              t={t}
-              inputRef={searchRef}
+            <CatalogSearchBar
+              id="catalog-search"
+              query={query}
+              onQueryChange={setQuery}
+              placeholder={t.catalogSearchPlaceholder}
+              label={t.catalogSearchLabel}
+              clearLabel={t.searchClear}
             />
           </div>
           <div className="catalog-filters" role="group" aria-label={lang === "ar" ? "فئة الخدمة" : "Service category"}>
@@ -231,35 +212,43 @@ export default function HomePage({ lang, t }) {
               </button>
             ))}
           </div>
-          {loadError ? <p className="catalog-note">{loadError}</p> : null}
-          {services === null ? null : !catalog.length ? (
-            <p className="catalog-empty">{t.catalogEmpty}</p>
-          ) : !visibleServices.length ? (
-            <p className="catalog-empty" role="status">
-              {t.searchEmpty}{" "}
-              <button type="button" onClick={() => { setCategory("all"); setSearchQuery(""); }}>
-                {lang === "ar" ? "عرض الكل" : "Show all"}
-              </button>
+          {loadError && (
+            <p className="catalog-note" role="status">
+              {services?.length ? t.servicesLoadFallback : (lang === "ar"
+                ? "تعذر تحميل الاشتراكات. يرجى إعادة المحاولة."
+                : "Unable to load subscriptions. Please try again.")}
             </p>
-          ) : (
+          )}
+          {services === null || (loadError && !services.length) ? null : visibleServices.length ? (
             <ServicesSection
               services={visibleServices}
               lang={lang}
               t={t}
               onViewPlans={setPlansService}
             />
+          ) : (
+            <p className="catalog-empty" role="status">
+              {query.trim()
+                ? t.catalogSearchEmpty.replace("{query}", () => query.trim())
+                : category !== "all"
+                  ? (lang === "ar" ? "لا توجد اشتراكات في هذه الفئة." : "No subscriptions in this category.")
+                  : t.catalogEmpty}
+              {(query.trim() || category !== "all") && (
+                <button type="button" onClick={() => { setCategory("all"); setQuery(""); }}>
+                  {lang === "ar" ? "عرض الكل" : "Show all"}
+                </button>
+              )}
+            </p>
           )}
         </div>
       </section>
 
       <section className="feature-bars container" aria-label={t.featureBarsLabel}>
         <div className="feature-bar feature-bar--dark">
-          {t.featureBarDark.map((item, index) => (
+          {t.featureBarDark.map((item) => (
             <div
               key={item.title}
               className="feature-bar-item"
-              data-reveal
-              style={{ "--reveal-delay": `${index * 80}ms` }}
             >
               <span className="feature-bar-icon" aria-hidden="true">
                 <UiIcon name={item.icon} />
@@ -272,12 +261,10 @@ export default function HomePage({ lang, t }) {
           ))}
         </div>
         <div className="feature-bar feature-bar--support">
-          {t.featureBarSupport.map((item, index) => (
+          {t.featureBarSupport.map((item) => (
             <div
               key={item.title}
               className="feature-bar-item"
-              data-reveal
-              style={{ "--reveal-delay": `${80 + index * 80}ms` }}
             >
               <span className="feature-bar-icon" aria-hidden="true">
                 <UiIcon name={item.icon} />

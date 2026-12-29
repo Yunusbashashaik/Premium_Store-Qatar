@@ -14,7 +14,9 @@
     <meta property="og:title" content="Premium Store Qatar — Digital Subscriptions" />
     <meta property="og:description" content="Explore streaming, music, VPN and AI plans in QAR." />
     <meta property="og:image" content="https://premiumstoreqar.com/hero-wallpaper-hd.jpg" />
-    <link rel="preload" as="image" imagesrcset="/src/hero-small.webp 780w, /src/hero-wide.webp 1440w" imagesizes="100vw" fetchpriority="high" />
+    <link rel="preload" as="image" fetchpriority="high" href="/src/hero-small.webp" media="(max-width: 780px)" />
+    <link rel="preload" as="image" fetchpriority="high" href="/src/hero-wide.webp" media="(min-width: 781px) and (max-width: 1799px) and (max-resolution: 1.99dppx), (min-width: 781px) and (max-width: 1023px)" />
+    <link rel="preload" as="image" fetchpriority="high" href="/src/hero-ultra.webp" media="(min-width: 1800px), (min-width: 1024px) and (min-resolution: 2dppx)" />
     <script src="/runtime-config.js"></script>
   </head>
   <body>

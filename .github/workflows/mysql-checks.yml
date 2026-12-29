@@ -2,7 +2,7 @@ name: MySQL persistence checks
 on:
   pull_request:
   push:
-    branches: ['codex/mysql-persistence']
+    branches: ['main']
 permissions:
   contents: read
 jobs:

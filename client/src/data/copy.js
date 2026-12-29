@@ -1,5 +1,17 @@
 export const COPY = {
   en: {
+    offerNewYear: "New Year Offer",
+    popularBadge: "Popular",
+    adminPopular: "Popular service",
+    adminPopularHint: "Show a Popular badge on this service card.",
+    adminThemeTitle: "Theme Customization",
+    catalogSearchLabel: "Search subscriptions",
+    catalogSearchPlaceholder: "Search subscriptions and services…",
+    catalogSearchEmpty: "No matching subscriptions for \"{query}\".",
+    adminCatalogExported: "Catalog backup downloaded.",
+    adminCatalogImported: "Catalog restored from backup.",
+    adminImportConfirm: "Replace the live catalog with this admin-state.json? Offers and prices in the file will go live immediately.",
+
     heroKicker: "Premium Subscriptions, Global Access",
     heroBadge: "PREMIUM OTT & DIGITAL SUBSCRIPTIONS",
     heroHeadline: "Your All-in-One Entertainment Destination.",
@@ -226,6 +238,18 @@ export const COPY = {
     socialFacebook: "Facebook",
   },
   ar: {
+    offerNewYear: "عرض السنة الجديدة",
+    popularBadge: "الأكثر رواجاً",
+    adminPopular: "خدمة شائعة",
+    adminPopularHint: "عرض شارة الأكثر رواجاً على بطاقة الخدمة.",
+    adminThemeTitle: "تخصيص التصميم",
+    catalogSearchLabel: "البحث عن الاشتراكات",
+    catalogSearchPlaceholder: "ابحث عن الاشتراكات والخدمات…",
+    catalogSearchEmpty: "لا توجد اشتراكات مطابقة لـ \"{query}\".",
+    adminCatalogExported: "تم تنزيل نسخة الكتالوج الاحتياطية.",
+    adminCatalogImported: "تمت استعادة الكتالوج من النسخة الاحتياطية.",
+    adminImportConfirm: "هل تريد استبدال الكتالوج الحالي بهذه النسخة؟ سيتم تطبيق الأسعار والعروض فوراً.",
+
     heroKicker: "اشتراكات مميزة، وصول عالمي",
     heroBadge: "اشتراكات OTT والرقمية المميزة",
     heroHeadline: "وجهتك الشاملة لكل الترفيه.",

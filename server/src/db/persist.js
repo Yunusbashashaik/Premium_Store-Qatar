@@ -103,6 +103,7 @@ function serializeServices() {
     delete rest.imageSrc;
     return {
       ...rest,
+      popular: Boolean(service.popular),
       offerType: service.offerType || "none",
       offerExpiresAt: service.offerExpiresAt || null,
       imageBase64:

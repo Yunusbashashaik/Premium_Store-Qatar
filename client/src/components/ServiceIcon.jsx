@@ -1,22 +1,16 @@
 import { useEffect, useState } from "react";
-import { catalogImageUrl } from "../data/serviceImages.js";
+import { serviceImageCandidates } from "../lib/serviceImageSrc.js";
 
 /** Artwork from the live catalog (`imageSrc`, `imageUrl`, or seed `image`). */
-export default function ServiceIcon({ service, size = "md" }) {
+export default function ServiceIcon({ service, size = "md", eager = false }) {
   const accent = service.accent || "#0055ff";
   const id = service.id || "";
-  const catalogSrc =
-    service.imageSrc ||
-    catalogImageUrl(service.image || service.imageUrl);
-  const [src, setSrc] = useState(catalogSrc);
-  const [failed, setFailed] = useState(false);
+  const candidates = serviceImageCandidates(service);
+  const [index, setIndex] = useState(0);
+  const [failed,setFailed] = useState(false);
   const name = service.nameEn || id;
-
-  useEffect(() => {
-    setSrc(catalogSrc);
-    setFailed(false);
-  }, [catalogSrc]);
-
+  const src = candidates[index];
+  useEffect(() => { setIndex(0); setFailed(false); }, [service.id,service.imageSrc,service.imageUrl,service.image,service.updatedAt]);
   return (
     <div
       className={`service-icon service-icon--${size}`}
@@ -30,10 +24,11 @@ export default function ServiceIcon({ service, size = "md" }) {
             className="service-icon-img"
             src={src}
             alt=""
-            loading="lazy"
+            loading={eager ? "eager" : "lazy"}
+            fetchPriority={eager ? "low" : "auto"}
             decoding="async"
             onError={() => {
-              setFailed(true);
+              if (index + 1 < candidates.length) setIndex(index + 1); else setFailed(true);
             }}
           />
         ) : null}
