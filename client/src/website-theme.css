@@ -425,3 +425,16 @@ body .home-main .catalog-band .services-grid{
 @media(min-width:1101px) {
   .home-main .hero-copy .hero-tagline {max-width:min(37ch,90%);}
 }
+
+/* In follow-website mode even the little service logo frames and decorative
+   accent variables use the active palette. The actual artwork stays unfiltered. */
+html[data-website-theme]:not([data-website-card-override="true"]) body .home-main .card.service-card.neon-subscription{
+  --neon:var(--t-a);--liquid:var(--t-a);--soft:var(--t-b);
+}
+html[data-website-theme]:not([data-website-card-override="true"]) body .home-main .card.service-card.neon-subscription .service-icon-mark{
+  border-color:color-mix(in srgb,var(--t-border) 72%,transparent)!important;
+  box-shadow:0 3px 10px #0004,0 0 7px color-mix(in srgb,var(--t-a) 24%,transparent)!important;
+}
+html[data-website-theme] .subscription-plan-glass .active .neon-plan-label i{
+  border-color:var(--t-a);background:var(--t-text);box-shadow:0 0 6px color-mix(in srgb,var(--t-a) 55%,transparent);
+}

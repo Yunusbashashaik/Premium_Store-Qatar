@@ -153,3 +153,58 @@ html:not([data-website-theme]) .home-main :is(.catalog-filters button[aria-press
 }
 html:not([data-website-theme]) .home-main .catalog-filters button:hover{border-color:#f0d78c;}
 html:not([data-website-theme]) .home-main :is(.catalog-note,.catalog-empty){color:#deceb4;}
+
+/* The Original website now follows its own Golden Silk palette, just like the
+   other seven full-site themes. An explicit independent override restores the
+   previously saved card styling without touching dimensions or product data. */
+html:not([data-website-theme]):not([data-website-card-override="true"]) body .home-main .card.service-card.neon-subscription{
+  --neon:#d4af37;--liquid:#d4af37;--soft:#d4af37;
+  background:radial-gradient(ellipse at 95% 0%,#a47c3740,transparent 60%),linear-gradient(145deg,#2d2416,#100e0b 52%,#21170d)!important;
+  border:1px solid #d4af3778!important;border-radius:22px!important;
+  box-shadow:inset 0 1px 1px #fff3c747,inset 0 0 18px #d4af3715,0 6px 18px #0008!important;
+  color:#fff5e3!important;
+}
+html:not([data-website-theme]):not([data-website-card-override="true"]) body .home-main .card.service-card.neon-subscription::before{
+  inset:0!important;width:100%!important;height:100%!important;translate:none!important;rotate:none!important;
+  transform:none!important;animation:none!important;filter:none!important;box-shadow:none!important;border:0!important;
+  background:radial-gradient(ellipse 125% 56% at 1% -4%,transparent 90%,#ffe1a354 93%,transparent 97%),radial-gradient(ellipse 140% 60% at 100% 110%,transparent 88%,#d4af373b 94%,transparent 98%),linear-gradient(150deg,#ffffff0e,transparent 40%,#d4af370d)!important;
+  opacity:1!important;
+}
+html:not([data-website-theme]):not([data-website-card-override="true"]) body .home-main .card.service-card.neon-subscription::after{display:none!important;}
+html:not([data-website-theme]):not([data-website-card-override="true"]) .home-main .service-card :is(.service-card-name,.price-tag){
+  color:#fff4df!important;text-shadow:none!important;
+}
+html:not([data-website-theme]):not([data-website-card-override="true"]) .home-main .service-card :is(.service-card-type,.service-price-label,.service-price-meta){
+  color:#d6c7ad!important;text-shadow:none!important;
+}
+html:not([data-website-theme]):not([data-website-card-override="true"]) .home-main .service-card .price-tag{color:#f0d78c!important;}
+html:not([data-website-theme]):not([data-website-card-override="true"]) body .home-main .card.service-card.neon-subscription .service-icon-mark{
+  border-color:#d4af3780!important;box-shadow:0 3px 12px #0008,0 0 8px #d4af3730!important;
+}
+html:not([data-website-theme]):not([data-website-card-override="true"]) body .home-main .card.service-card.neon-subscription .btn.btn-view-plans:not(:disabled):not([data-button-hover="liquid"]){
+  background:linear-gradient(135deg,#f1d894,#b18a36)!important;color:#17120a!important;border:1px solid #f0d78c!important;
+  border-radius:999px!important;box-shadow:inset 0 1px 1px #fff8d699,0 3px 10px #d4af372b!important;
+}
+html:not([data-website-theme]):not([data-website-card-override="true"]) body .home-main .card.service-card.neon-subscription .btn.btn-view-plans:disabled{
+  background:#28241e!important;color:#e1d3b8!important;border-color:#77684b!important;box-shadow:none!important;
+}
+
+/* The plan dialog is part of the original black-and-gold storefront. Match its
+   shell and choice controls, while keeping the user-selected button effect. */
+html:not([data-website-theme]) body .glass-modal.subscription-plan-glass{
+  background:radial-gradient(ellipse at top right,#3e2e18,transparent 65%),linear-gradient(145deg,#20180e,#0c0a08 70%)!important;
+  border:1px solid #d4af3780!important;box-shadow:inset 0 0 24px #d4af371a,0 14px 38px #0009!important;color:#fff4df!important;
+}
+html:not([data-website-theme]) .subscription-plan-glass :is(.view-plans-desc,.neon-plan-options button,.glass-modal-close){
+  background:#201a12!important;border-color:#d4af375a!important;color:#f7ecd7!important;
+}
+html:not([data-website-theme]) .subscription-plan-glass :is(.service-card-type,.neon-plan-label,.choose-plan-title,.plan-price){color:#f7ecd7!important;}
+html:not([data-website-theme]) .subscription-plan-glass .neon-plan-options button.active{
+  border:2px solid #e6c66c!important;background:linear-gradient(125deg,#3d2d16,#241b10)!important;box-shadow:0 0 12px #d4af372c!important;
+}
+html:not([data-website-theme]) .subscription-plan-glass .active .neon-plan-label i{
+  border-color:#d4af37;background:#fff0ce;box-shadow:0 0 6px #d4af3755;
+}
+html:not([data-website-theme]) .subscription-plan-glass .btn-add-cart:not(:disabled):not([data-button-hover="liquid"]){
+  background:linear-gradient(135deg,#f1d894,#b18a36)!important;color:#17120a!important;border-color:#f0d78c!important;box-shadow:0 0 12px #d4af3733!important;
+}
