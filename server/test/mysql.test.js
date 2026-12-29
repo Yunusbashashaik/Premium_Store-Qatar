@@ -129,7 +129,7 @@ test('database admin credentials are hashed and verify correctly', async () => {
 
 test('MySQL end-to-end: edits, deletion, images, import rollback, complaint resolution and restart', { skip: process.env.TEST_MYSQL !== '1' }, async () => {
   assert.match(process.env.DB_NAME || '', /_test$/, 'Integration test must use a disposable database ending in _test.');
-  const pool = createPool();
+  const pool = createPool(process.env, { trustedServerPublicKey:process.env.TEST_MYSQL_SERVER_PUBLIC_KEY });
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'premium-mysql-'));
   let app;
   try {

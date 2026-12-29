@@ -2,18 +2,28 @@ import { isWebsiteTheme, normalizeWebsiteTheme } from "../../../shared/websiteTh
 import { isButtonHover, normalizeButtonHover } from "../../../shared/buttonHover.js";
 import { isThemeSettings, normalizeThemeSettings, normalizePopular } from "../../../shared/themeCustomization.js";
 import fs from 'node:fs/promises';
+import { createPublicKey } from 'node:crypto';
 import mysql from 'mysql2/promise';
 import { DEFAULT_SETTINGS } from '../config/defaults.js';
 import { normalizeOfferFields } from '../models/Service.js';
 import { isSeasonalSettings, normalizeSeasonalSettings } from '../../../shared/seasonal.js';
 
-export function createPool(env = process.env) {
+export function createPool(env = process.env, { trustedServerPublicKey } = {}) {
+  // Optional pinned RSA key supplied by the disposable integration-test caller.
+  // Normal app startup passes no override; the existing hosting configuration stays intact.
+  let serverPublicKey;
+  if (trustedServerPublicKey) {
+    const key = createPublicKey(trustedServerPublicKey);
+    if (key.asymmetricKeyType !== 'rsa') throw new Error('Trusted MySQL server key must be RSA.');
+    serverPublicKey = key.export({ type:'spki', format:'pem' });
+  }
   for (const key of ['DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASSWORD']) {
     if (!env[key]) throw new Error(`${key} must be configured; no file-storage fallback is allowed.`);
   }
   return mysql.createPool({ host: env.DB_HOST, port: Number(env.DB_PORT || 3306), database: env.DB_NAME,
     user: env.DB_USER, password: env.DB_PASSWORD, charset: 'utf8mb4', timezone: 'Z',
     connectionLimit: 10, multipleStatements: false,
+    ...(serverPublicKey ? { serverPublicKey } : {}),
     ...(env.DB_SSL === 'true' ? { ssl: { rejectUnauthorized: true } } : {}) });
 }
 

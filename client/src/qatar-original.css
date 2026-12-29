@@ -13,3 +13,37 @@ html:not([data-website-theme]) .catalog-band{background-color:#000}
 html:not([data-website-theme]) .site-footer:not([data-footer-custom="true"]){background:#000!important;}
 html:not([data-website-theme]) .site-footer:not([data-footer-custom="true"])::before{background:radial-gradient(ellipse at 20% 80%,#9d6a255c,transparent 55%),radial-gradient(ellipse at 80% 40%,#d4af3745,transparent 55%)!important;}
 html:not([data-website-theme]) .premium-entrance{--intro-primary:#d4af37;--intro-secondary:#f0d78c;--intro-bg:#080604;--intro-ink:#fff0ce}
+
+/* Approved option 1: fade only the hero benefit panel's right edge, not the text or icon.
+   Mirror the fade for Arabic reading direction, with no layout or spacing changes. */
+.home-main .hero-copy .hero-trust li{
+  position:relative;
+  isolation:isolate;
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  --trust-panel-bg:var(--proposal-glass);
+  --trust-panel-border:1px solid var(--proposal-border);
+  --trust-panel-shadow:var(--proposal-shadow);
+  --trust-mask-dir:to right;
+}
+html[data-website-theme] .home-main .hero-copy .hero-trust li{
+  --trust-panel-bg:var(--t-card);
+  --trust-panel-border:1px solid var(--t-border);
+  --trust-panel-shadow:var(--t-shadow);
+}
+.home-main .hero-copy .hero-trust li::before{
+  content:"";
+  position:absolute;
+  inset:-1px;
+  border:var(--trust-panel-border);
+  border-radius:inherit;
+  box-shadow:var(--trust-panel-shadow);
+  background:var(--trust-panel-bg);
+  backdrop-filter:blur(9px);
+  z-index:-1;
+  pointer-events:none;
+  mask-image:linear-gradient(var(--trust-mask-dir),#000 0%,#000 28%,rgba(0,0,0,.82) 46%,rgba(0,0,0,.22) 78%,transparent 100%);
+}
+body.rtl .home-main .hero-copy .hero-trust li{--trust-mask-dir:to left}
