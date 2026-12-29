@@ -73,3 +73,41 @@ body.rtl .home-main .hero-copy .hero-trust li{--trust-mask-dir:to left}
     --trust-fade-middle:65%;
   }
 }
+
+/* Remove only the glass name pill on native phones; keep the animated wordmark
+   and logo, dimensions, navigation and desktop/mobile-desktop appearance. */
+@media(max-width:600px) {
+  html body .site-header .header-inner .brand-logo .brand-text {
+    background:transparent!important;
+    border-color:transparent!important;
+    box-shadow:none!important;
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+}
+
+/* Continuous theme-coloured light on both storefront logo circles at all
+   viewport widths; original Premium Store gold, with theme colours when chosen. */
+:is(.site-header .brand-logo,.site-footer .logo-footer) .brand-mark-wrap {
+  --logo-ring-a:var(--t-a,#d4af37);
+  --logo-ring-b:var(--t-b,#f0d78c);
+  position:relative;
+  border-color:var(--logo-ring-a);
+  box-shadow:0 0 3px var(--logo-ring-a),0 0 11px color-mix(in srgb,var(--logo-ring-a) 65%,transparent);
+}
+:is(.site-header .brand-logo,.site-footer .logo-footer) .brand-mark-wrap::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:50%;
+  pointer-events:none;
+  z-index:1;
+  background:conic-gradient(from 0deg,var(--logo-ring-a),var(--logo-ring-b),color-mix(in srgb,var(--logo-ring-a) 28%,transparent),var(--logo-ring-a));
+  -webkit-mask-image:radial-gradient(circle closest-side,transparent calc(100% - 2.5px),#000 calc(100% - 1.5px));
+  mask-image:radial-gradient(circle closest-side,transparent calc(100% - 2.5px),#000 calc(100% - 1.5px));
+  animation:qatar-logo-orbit 3.2s linear infinite;
+}
+@keyframes qatar-logo-orbit {to{transform:rotate(1turn);}}
+@media(prefers-reduced-motion:reduce) {
+  :is(.site-header .brand-logo,.site-footer .logo-footer) .brand-mark-wrap::after {animation:none;}
+}
