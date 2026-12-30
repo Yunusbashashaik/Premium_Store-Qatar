@@ -1,0 +1,186 @@
+/* Premium administrative and information screens share the selected storefront
+   palette without touching login, settings, catalog, or complaint workflows. */
+:root {
+  --polish-a:var(--coherence-accent,#d4af37);
+  --polish-b:var(--coherence-secondary,#f0d78c);
+  --polish-bg:var(--coherence-bg,#100e0b);
+  --polish-panel:var(--coherence-panel,#2d2416);
+  --polish-panel2:var(--coherence-panel2,#21170d);
+  --polish-ink:var(--coherence-ink,#fff4df);
+  --polish-muted:var(--coherence-muted,#d6c7ad);
+  --polish-border:color-mix(in srgb,var(--polish-a) 42%,var(--polish-panel2));
+  --polish-surface:linear-gradient(145deg,color-mix(in srgb,var(--polish-panel) 88%,transparent),color-mix(in srgb,var(--polish-panel2) 91%,transparent));
+  --polish-cta:linear-gradient(140deg,color-mix(in srgb,var(--polish-a) 66%,#111621),color-mix(in srgb,var(--polish-b) 54%,#111621));
+  --polish-shadow:0 14px 36px #0002,inset 0 1px 0 #ffffff22;
+}
+html:not([data-website-theme]) {--polish-cta:linear-gradient(140deg,#f1d894,#b18a36);}
+html[data-website-theme] {--polish-cta:var(--t-cta);}
+html body .glass-modal.admin-login-modal,
+html body .admin-fs {
+  --text:var(--polish-ink);--muted:var(--polish-muted);--accent:var(--polish-a);
+  --border:var(--polish-border);--glass:var(--polish-panel);--glass-strong:var(--polish-panel2);
+  color:var(--polish-ink)!important;
+}
+html body .admin-fs {
+  background:radial-gradient(ellipse at 8% 8%,color-mix(in srgb,var(--polish-a) 19%,transparent),transparent 54%),radial-gradient(ellipse at 90% 84%,color-mix(in srgb,var(--polish-b) 15%,transparent),transparent 52%),var(--polish-bg)!important;
+}
+html body .admin-fs-header {
+  background:var(--polish-surface)!important;border-color:var(--polish-border)!important;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:0 5px 18px #0002;
+  position:relative;z-index:1;
+}
+.admin-fs-header h1,.glass-modal .glass-modal-header h2,.complaint-page-title {
+  display:flex;align-items:center;gap:.6rem;
+}
+.admin-fs-header h1{justify-content:center;min-width:0;font-size:clamp(1rem,2vw,1.35rem);overflow-wrap:anywhere;}
+.admin-screen-icon,.polish-modal-icon {
+  display:inline-grid;place-items:center;flex:none;width:38px;height:38px;border-radius:13px;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--polish-a) 20%,transparent),color-mix(in srgb,var(--polish-b) 12%,transparent));color:var(--polish-a);
+  border:1px solid var(--polish-border);box-shadow:inset 0 1px 0 #fff3;
+}
+.admin-screen-icon svg,.polish-modal-icon svg {width:21px;height:21px;}
+.admin-fs-header .admin-back-btn {display:inline-flex;align-items:center;gap:.45rem;color:var(--polish-ink);padding:.55rem .75rem;border:1px solid var(--polish-border);border-radius:12px;background:var(--polish-surface);}
+.admin-fs-header .admin-back-btn svg,.admin-fs-header-actions .btn svg {width:17px;height:17px;flex:none;}
+body.rtl .admin-back-btn svg,body.rtl .admin-tile-chevron,body.rtl .complaint-back svg{transform:scaleX(-1);}
+.admin-fs-body {padding:clamp(.9rem,2vw,2rem) clamp(.8rem,3vw,2.6rem) 5rem;}
+.admin-fs-body > :is(.admin-dashboard,.admin-edit-sections,.admin-editor,.admin-layout,.oman-theme-editor){animation:admin-panel-enter .28s cubic-bezier(.2,.75,.25,1) both;}
+@keyframes admin-panel-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+html body .admin-dashboard{width:min(100%,1060px);margin-inline:auto;align-self:start;gap:1.25rem;padding:clamp(.3rem,1vw,1rem);}
+html body .admin-dashboard .admin-lead{text-align:start;color:var(--polish-muted)!important;font-size:1rem;margin:0 0 .5rem;}
+html body .admin-dashboard-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:clamp(.8rem,1.5vw,1.25rem);width:100%;}
+html body .admin-fs .admin-dash-card,
+html body .admin-fs .admin-edit-section-btn {
+  display:flex!important;align-items:center;justify-content:flex-start;gap:1rem;
+  min-width:0;min-height:92px;width:100%;padding:1rem 1.15rem;
+  border:1px solid var(--polish-border)!important;border-radius:20px!important;
+  color:var(--polish-ink)!important;text-align:start;white-space:normal;
+  box-shadow:var(--polish-shadow)!important;
+  transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+html body .admin-fs .admin-dash-card:not([data-button-hover="liquid"]),
+html body .admin-fs .admin-edit-section-btn{background:var(--polish-surface)!important;}
+html body .admin-fs .admin-dash-card.btn-primary:not([data-button-hover="liquid"]){background:linear-gradient(145deg,color-mix(in srgb,var(--polish-a) 21%,var(--polish-panel)),var(--polish-panel2))!important;}
+html body .admin-fs :is(.admin-dash-card,.admin-edit-section-btn):not(:disabled):is(:hover,:focus-visible){transform:translateY(-3px);border-color:var(--polish-a)!important;box-shadow:0 10px 24px color-mix(in srgb,var(--polish-a) 18%,transparent),inset 0 1px 1px #fff3!important;}
+.admin-tile-icon{display:inline-grid;place-items:center;flex:none;width:52px;height:52px;border-radius:16px;background:linear-gradient(145deg,color-mix(in srgb,var(--polish-a) 25%,transparent),color-mix(in srgb,var(--polish-b) 14%,transparent));color:var(--polish-a);border:1px solid var(--polish-border);box-shadow:inset 0 1px 0 #fff3,0 4px 14px #0002;}
+.admin-tile-icon svg {width:27px;height:27px;}
+.admin-tile-label{font-size:clamp(.94rem,1.2vw,1.08rem);font-weight:750;line-height:1.35;flex:1;min-width:0;overflow-wrap:anywhere;}
+.admin-tile-chevron{color:var(--polish-a);width:18px;height:18px;flex:none;opacity:.7;}
+html body .admin-edit-sections--wide{width:min(100%,760px);margin-inline:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:.9rem;}
+html body .admin-fs :is(.admin-editor,.admin-owner-block,.admin-sidebar,.theme-panel){
+  background:var(--polish-surface)!important;color:var(--polish-ink)!important;border:1px solid var(--polish-border)!important;border-radius:20px;box-shadow:var(--polish-shadow)!important;
+}
+html body .admin-fs .admin-editor {padding:clamp(.9rem,2.5vw,1.65rem);gap:1rem;}
+html body .admin-fs .admin-layout{gap:clamp(.75rem,2vw,1.2rem);}
+html body .admin-fs :is(.admin-lead,.admin-hint,.theme-hint,.theme-topline p,.theme-range output,.theme-color output,.catalog-note){color:var(--polish-muted)!important;}
+html body .admin-fs :is(.admin-editor label,.admin-field-head,.admin-owner-block h3,.theme-panel h2,.theme-panel h3,.theme-control,.theme-quick-label){color:var(--polish-ink)!important;}
+.admin-label-caption,.public-field-caption{display:flex;align-items:center;gap:.45rem;font-weight:650;min-width:0;}
+.admin-label-caption svg,.public-field-caption svg{width:18px;height:18px;flex:none;color:var(--polish-a);}
+html body .admin-fs :is(.admin-editor,.theme-control,.theme-quick-size,.theme-quick-label) :is(input:not([type="range"]):not([type="checkbox"]):not([type="color"]),textarea,select),
+html body .glass-modal.admin-login-modal .admin-login-form input {
+  background:color-mix(in srgb,var(--polish-bg) 65%,var(--polish-panel))!important;color:var(--polish-ink)!important;
+  border:1px solid var(--polish-border)!important;border-radius:13px;box-shadow:inset 0 1px 0 #fff1;
+  min-height:46px;max-width:100%;outline-offset:2px;
+}
+html body .admin-fs :is(.admin-editor,.theme-control,.theme-quick-size,.theme-quick-label) :is(input,textarea,select):focus-visible,
+html body .admin-login-modal input:focus-visible,
+html body .public-complaint-modal :is(input,textarea):focus-visible,
+html body .complaint-page :is(input,textarea):focus-visible{outline:2px solid var(--polish-a);border-color:var(--polish-a)!important;}
+html body .admin-fs :is(input[type="checkbox"],input[type="range"]){accent-color:var(--polish-a);}
+html body .admin-fs .theme-control{border-color:var(--polish-border);}
+html body .admin-fs .admin-service-btn{background:var(--polish-surface);color:var(--polish-ink);border-color:var(--polish-border);border-radius:12px;}
+html body .admin-fs .admin-service-btn small{color:var(--polish-muted);}
+html body .admin-fs .admin-service-btn:is(:hover,.active),html body .admin-fs .theme-swatch[aria-pressed=true]{border-color:var(--polish-a);box-shadow:0 0 0 1px var(--polish-a);background:color-mix(in srgb,var(--polish-a) 12%,var(--polish-panel));}
+html body .admin-fs .theme-swatch{background:var(--polish-surface);color:var(--polish-ink);border-color:var(--polish-border);border-radius:12px;}
+html body .admin-fs .theme-tabs .btn[aria-pressed=true]{outline:2px solid var(--polish-a);outline-offset:1px;}
+html body .admin-fs .btn:not(.btn-danger):not(.admin-dash-card):not(.service-card *):not(.hover-preview-action):not([data-button-hover="liquid"]),
+html body .glass-modal.admin-login-modal .btn:not([data-button-hover="liquid"]){
+  background:var(--polish-surface)!important;color:var(--polish-ink)!important;border-color:var(--polish-border)!important;border-radius:13px!important;
+}
+html body .admin-fs .btn.btn-primary:not(.admin-dash-card):not(.service-card *):not(.hover-preview-action):not([data-button-hover="liquid"]),
+html body .glass-modal.admin-login-modal .btn.btn-primary:not([data-button-hover="liquid"]),
+html body .public-complaint-modal .complaint-form .btn.btn-primary:not([data-button-hover="liquid"]),
+html body .complaint-page .complaint-form .btn.btn-primary:not([data-button-hover="liquid"]){background:var(--polish-cta)!important;color:#fff!important;border:1px solid var(--polish-border)!important;}
+html:not([data-website-theme]) body :is(.admin-fs,.admin-login-modal,.public-complaint-modal,.complaint-page) .btn.btn-primary:not(.admin-dash-card):not(.service-card *):not(.hover-preview-action):not([data-button-hover="liquid"]){color:#17120a!important;}
+.admin-fs .btn,.admin-login-modal .btn,.public-complaint-modal .btn,.complaint-page .btn{display:inline-flex;justify-content:center;align-items:center;gap:.5rem;}
+.admin-fs .btn > svg:not(.admin-tile-chevron),.admin-login-modal .btn > svg,.public-complaint-modal .btn > svg,.complaint-page .btn > svg{width:18px;height:18px;flex:none;}
+html body .admin-fs :is(.btn,.admin-edit-section-btn):focus-visible{outline:2px solid var(--polish-a);outline-offset:2px;}
+html body .admin-fs .btn-danger{border-radius:13px!important;}
+/* Sign-in: the actual country logo, a subtle ring and one short entrance. */
+html body .glass-modal.admin-login-modal{
+  width:min(100%,460px);max-height:min(90dvh,760px);
+  background:radial-gradient(ellipse at 15% 0%,color-mix(in srgb,var(--polish-a) 20%,transparent),transparent 60%),var(--polish-surface)!important;
+  border:1px solid var(--polish-border)!important;border-radius:25px!important;
+  box-shadow:0 25px 80px #0005,inset 0 1px 1px #fff4!important;
+  animation:admin-panel-enter .3s ease both;
+}
+.admin-login-form .admin-login-mark{
+  position:relative;isolation:isolate;width:84px;height:84px;border-radius:50%;padding:4px;margin:.4rem auto .1rem;
+  background:color-mix(in srgb,var(--polish-a) 15%,var(--polish-panel))!important;border:1px solid var(--polish-border);
+  box-shadow:0 0 20px color-mix(in srgb,var(--polish-a) 26%,transparent);
+}
+.admin-login-mark img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;}
+.admin-login-mark::after{content:"";position:absolute;inset:-3px;border-radius:50%;pointer-events:none;background:conic-gradient(var(--polish-a),var(--polish-b),transparent,var(--polish-a));mask-image:radial-gradient(circle,transparent calc(100% - 5px),#000 calc(100% - 3px));-webkit-mask-image:radial-gradient(circle,transparent calc(100% - 5px),#000 calc(100% - 3px));animation:admin-polish-orbit 5s linear infinite;}
+@keyframes admin-polish-orbit{to{transform:rotate(1turn)}}
+.admin-login-seal{position:absolute;inset-inline-end:-4px;bottom:-2px;z-index:2;width:27px;height:27px;border-radius:10px;display:grid;place-items:center;color:var(--polish-a);background:var(--polish-panel);border:1px solid var(--polish-border);}
+.admin-login-seal svg{width:17px;height:17px;}
+html body .admin-login-modal .admin-lead{color:var(--polish-muted)!important;line-height:1.55;}
+html body .admin-login-modal .admin-login-form label{color:var(--polish-ink);display:grid;gap:.5rem;}
+html body .admin-login-modal .admin-login-form .btn-primary{min-height:49px;font-weight:750;}
+/* Public About and Complaint: structured, theme-matched glass panels and
+   accessible icon labels. The existing contact details and form stay intact. */
+html body .glass-modal:is(.public-about-modal,.public-complaint-modal) {
+  border:1px solid var(--polish-border)!important;border-radius:25px!important;box-shadow:0 25px 70px #0005,inset 0 1px 1px #fff3!important;
+  color:var(--polish-ink)!important;animation:admin-panel-enter .28s ease both;
+}
+html body .public-about-modal{width:min(620px,100%);}
+.public-about-intro,.public-about-details{
+  border:1px solid var(--polish-border);background:var(--polish-surface);border-radius:18px;padding:clamp(.9rem,2vw,1.3rem);box-shadow:var(--polish-shadow);display:grid;gap:1rem;
+}
+.public-about-intro .brand-wordmark,.public-about-intro .brand-wordmark span{color:var(--polish-ink)!important;}
+.public-about-intro .brand-tagline{color:var(--polish-muted)!important;}
+.public-about-intro .brand-mark-wrap{border-color:var(--polish-a);box-shadow:0 0 12px color-mix(in srgb,var(--polish-a) 38%,transparent);}
+html body .public-about-intro .modal-prose{color:var(--polish-ink)!important;line-height:1.7;margin:0;}
+.public-about-details{margin-top:.9rem;}
+html body .public-about-details .owner-block{margin:0;background:transparent;border:0;padding:0;color:var(--polish-ink);}
+html body .public-about-details .owner-block-label{color:var(--polish-muted);}
+html body .public-about-details .social-link{background:var(--polish-surface)!important;border-color:var(--polish-border)!important;border-radius:13px;box-shadow:var(--polish-shadow);}
+html body .public-complaint-modal .complaint-modal-lead{color:var(--polish-muted)!important;line-height:1.6;margin-bottom:.8rem;}
+html body :is(.public-complaint-modal,.complaint-page) .complaint-form{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;padding:clamp(1rem,2.5vw,1.5rem);
+  background:var(--polish-surface)!important;border:1px solid var(--polish-border)!important;border-radius:20px;
+  color:var(--polish-ink)!important;box-shadow:var(--polish-shadow)!important;
+}
+html body :is(.public-complaint-modal,.complaint-page) .complaint-form > :nth-child(n+3){grid-column:1/-1;}
+html body :is(.public-complaint-modal,.complaint-page) .complaint-form label{color:var(--polish-ink)!important;min-width:0;}
+html body :is(.public-complaint-modal,.complaint-page) .complaint-form :is(input,textarea){
+  background:color-mix(in srgb,var(--polish-bg) 66%,var(--polish-panel))!important;border:1px solid var(--polish-border)!important;border-radius:12px!important;color:var(--polish-ink)!important;min-height:46px;
+}
+html body :is(.public-complaint-modal,.complaint-page) .complaint-form .field-hint{color:var(--polish-muted)!important;}
+html body :is(.public-complaint-modal,.complaint-page) .complaint-form input[type=file]::file-selector-button,
+html body .admin-fs input[type=file]::file-selector-button{padding:.5rem .7rem;background:var(--polish-surface);color:var(--polish-ink);border:1px solid var(--polish-border);border-radius:9px;margin-inline-end:.6rem;cursor:pointer;}
+html body :is(.public-complaint-modal,.complaint-page) .complaint-form .btn{min-height:49px;border-radius:13px;font-weight:750;}
+html body .complaint-page .complaint-page-title{color:var(--polish-ink);}
+html body .complaint-page .complaint-page-lead{color:var(--polish-muted);}
+.complaint-back a{display:inline-flex;gap:.45rem;align-items:center;color:var(--polish-a);}.complaint-back svg{width:19px;height:19px;}
+@media(max-width:600px){
+  .admin-fs-header{grid-template-columns:auto minmax(0,1fr) auto;gap:.4rem;padding:.7rem .5rem;}
+  .admin-fs-header h1{gap:.3rem;font-size:.86rem;line-height:1.25;}
+  .admin-screen-icon{width:27px;height:27px;border-radius:9px;}
+  .admin-screen-icon svg{width:16px;height:16px;}
+  .admin-fs-header .admin-back-btn{padding:.42rem .4rem;gap:.2rem;font-size:.75rem;}
+  .admin-fs-header-actions{gap:.25rem;}
+  .admin-fs-header-actions .btn{font-size:.75rem;padding:.42rem .5rem;min-height:34px;}
+  .admin-fs-header-actions .btn svg{width:14px;height:14px;}
+  html body .admin-fs .admin-dash-card,html body .admin-fs .admin-edit-section-btn{min-height:76px;padding:.8rem .95rem;gap:.8rem;border-radius:16px!important;}
+  .admin-tile-icon{width:44px;height:44px;border-radius:13px;}
+  .admin-tile-icon svg{width:23px;height:23px;}
+  html body :is(.public-complaint-modal,.complaint-page) .complaint-form{grid-template-columns:1fr;gap:.8rem;padding:.9rem;}
+  .polish-modal-icon{width:31px;height:31px;border-radius:10px;}
+  .polish-modal-icon svg{width:18px;height:18px;}
+}
+@media(prefers-reduced-motion:reduce){
+  .admin-fs-body > :is(.admin-dashboard,.admin-edit-sections,.admin-editor,.admin-layout,.oman-theme-editor),html body .glass-modal:is(.admin-login-modal,.public-about-modal,.public-complaint-modal),.admin-login-mark::after{animation:none!important;}
+  html body .admin-fs :is(.admin-dash-card,.admin-edit-section-btn){transition:none!important;}
+  html body .admin-fs :is(.admin-dash-card,.admin-edit-section-btn):hover{transform:none;}
+}

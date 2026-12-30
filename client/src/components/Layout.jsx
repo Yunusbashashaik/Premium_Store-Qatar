@@ -517,10 +517,9 @@ export default function Layout({ lang, setLang, t }) {
       ) : null}
 
       {modal === "about" ? (
-        <GlassModal title={t.aboutTitle} onClose={closeModal}>
-          <p className="modal-prose">{aboutText || t.brandIntro}</p>
-          <OwnerBlock label={t.adminOwnerBlock} heading={t.ownedManagedBy} names={ownerNames} numbers={whatsappNumbers} />
-          <SocialLinks t={t} />
+        <GlassModal title={t.aboutTitle} onClose={closeModal} className="public-about-modal" icon="info">
+          <div className="public-about-intro"><Logo showTagline/><p className="modal-prose">{aboutText || t.brandIntro}</p></div>
+          <div className="public-about-details"><OwnerBlock label={t.adminOwnerBlock} heading={t.ownedManagedBy} names={ownerNames} numbers={whatsappNumbers} /><SocialLinks t={t} /></div>
         </GlassModal>
       ) : null}
 
@@ -550,7 +549,7 @@ export default function Layout({ lang, setLang, t }) {
       ) : null}
 
       {modal === "complaint" ? (
-        <GlassModal title={t.complaintTitle} onClose={closeModal} wide>
+        <GlassModal title={t.complaintTitle} onClose={closeModal} wide className="public-complaint-modal" icon="chat">
           <p className="modal-prose complaint-modal-lead">{t.complaintLead}</p>
           <ComplaintForm t={t} />
         </GlassModal>

@@ -1,3 +1,4 @@
+import { UiIcon } from "./UiIcon.jsx";
 import { useEffect, useRef, useState } from "react";
 import { useSettings } from "../context/SettingsContext.jsx";
 
@@ -321,8 +322,8 @@ export default function ComplaintForm({ t }) {
     <>
       <form className="complaint-form" onSubmit={onSubmit} noValidate>
         <label>
-          <span>
-            {t.fullName}
+          <span className="public-field-caption">
+            <UiIcon name="person"/> {t.fullName}
             <RequiredMark />
           </span>
           <input
@@ -335,8 +336,8 @@ export default function ComplaintForm({ t }) {
           />
         </label>
         <label>
-          <span>
-            {t.phone}
+          <span className="public-field-caption">
+            <UiIcon name="phone"/> {t.phone}
             <RequiredMark />
           </span>
           <input
@@ -351,8 +352,8 @@ export default function ComplaintForm({ t }) {
           />
         </label>
         <label>
-          <span>
-            {t.subject}
+          <span className="public-field-caption">
+            <UiIcon name="chat"/> {t.subject}
             <RequiredMark />
           </span>
           <input
@@ -364,8 +365,8 @@ export default function ComplaintForm({ t }) {
           />
         </label>
         <label>
-          <span>
-            {t.details}
+          <span className="public-field-caption">
+            <UiIcon name="edit"/> {t.details}
             <RequiredMark />
           </span>
           <textarea
@@ -377,8 +378,8 @@ export default function ComplaintForm({ t }) {
           />
         </label>
         <label>
-          <span>
-            {t.screenshot}
+          <span className="public-field-caption">
+            <UiIcon name="image"/> {t.screenshot}
             <RequiredMark />
           </span>
           <span ref={fileSlotRef}>
@@ -399,7 +400,7 @@ export default function ComplaintForm({ t }) {
           </p>
         ) : null}
         <button type="submit" className="btn btn-primary" disabled={submitting}>
-          {submitting ? t.complaintSending || t.submit : t.submit}
+          <UiIcon name="send"/> {submitting ? t.complaintSending || t.submit : t.submit}
         </button>
       </form>
       {success ? (

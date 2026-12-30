@@ -103,6 +103,58 @@ export function UiIcon({ name, className = "ui-icon" }) {
           <path d="M20.8 16.5v1.2A2.8 2.8 0 0 1 18 20.5h-2.2" />
         </svg>
       );
+    case "add":
+      return <svg {...common}><path d="M4 12h16M12 4v16" /></svg>;
+    case "edit":
+      return <svg {...common}><path d="M13.5 6.5l4 4M4 20l4.9-1.1L20 7.8a2.8 2.8 0 0 0-4-4L4.9 14.9 4 20zM13 20h7" /></svg>;
+    case "season":
+      return <svg {...common}><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10" /></svg>;
+    case "palette":
+      return <svg {...common}><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.3-3.5A1.6 1.6 0 0 1 15.5 15H18a3 3 0 0 0 3-3c0-5-4-9-9-9zM6.5 11h.01M9 7.5h.01M14 7h.01M17 10h.01" /></svg>;
+    case "chat":
+      return <svg {...common}><path d="M4 4h16v12H9l-5 4V4zM8 8h8M8 12h5" /></svg>;
+    case "download":
+      return <svg {...common}><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg>;
+    case "upload":
+      return <svg {...common}><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4" /></svg>;
+    case "mail":
+      return <svg {...common}><path d="M3 5h18v14H3zM3 6l9 7 9-7" /></svg>;
+    case "phone":
+      return <svg {...common}><path d="M6 3l4 4-2 3 6 6 3-2 4 4c-2 3-5 3-8 1C6 15 3 9 3 6c0-1 .9-2 3-3z" /></svg>;
+    case "info":
+      return <svg {...common}><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 10v6M12 7h.01" /></svg>;
+    case "person":
+      return <svg {...common}><path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2" /></svg>;
+    case "logout":
+      return <svg {...common}><path d="M10 4H4v16h6M10 12h11m-4-4 4 4-4 4" /></svg>;
+    case "back":
+      return <svg {...common}><path d="M20 12H4m6-6-6 6 6 6" /></svg>;
+    case "chevron":
+      return <svg {...common}><path d="M9 5l7 7-7 7" /></svg>;
+    case "save":
+      return <svg {...common}><path d="M5 12l4 4 10-10" /></svg>;
+    case "cancel":
+      return <svg {...common}><path d="M6 6l12 12M18 6 6 18" /></svg>;
+    case "reset":
+      return <svg {...common}><path d="M3 11a9 9 0 1 1 3 7m-3-7V4m0 7h7" /></svg>;
+    case "layout":
+      return <svg {...common}><path d="M3 4h18v16H3zM3 9h18M9 9v11" /></svg>;
+    case "wave":
+      return <svg {...common}><path d="M3 7c4-7 7 7 11 0s6 1 7 0M3 12c4-7 7 7 11 0s6 1 7 0M3 17c4-7 7 7 11 0s6 1 7 0" /></svg>;
+    case "sparkles":
+      return <svg {...common}><path d="M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5L12 3zM18 2v4M16 4h4" /></svg>;
+    case "translate":
+      return <svg {...common}><path d="M3 5h12M9 3v2M5 5c1 5 4 8 9 10M12 5c-1 4-4 7-9 10M13 21l4-10 4 10M15 17h4" /></svg>;
+    case "image":
+      return <svg {...common}><path d="M3 4h18v16H3zM7 8h.01M3 18l6-6 4 4 3-3 5 5" /></svg>;
+    case "trash":
+      return <svg {...common}><path d="M4 7h16M7 7l1 14h8l1-14M9 7V3h6v4M10 11v6M14 11v6" /></svg>;
+    case "send":
+      return <svg {...common}><path d="M3 3l18 9-18 9 3-9-3-9zM6 12h15" /></svg>;
+    case "clock":
+      return <svg {...common}><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2" /></svg>;
+    case "sliders":
+      return <svg {...common}><path d="M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M10 15v6" /></svg>;
     default:
       return (
         <svg {...common}>

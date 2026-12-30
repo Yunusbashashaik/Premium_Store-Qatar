@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { UiIcon } from "./UiIcon.jsx";
 
 export default function GlassModal({
   title,
@@ -8,6 +9,7 @@ export default function GlassModal({
   tone = "dark",
   className = "",
   elevated = false,
+  icon = "",
 }) {
   const closeRef = useRef(null);
 
@@ -52,7 +54,7 @@ export default function GlassModal({
       >
         <div className="glass-modal-shine" aria-hidden="true" />
         <header className="glass-modal-header">
-          <h2 id="glass-modal-title">{title}</h2>
+          <h2 id="glass-modal-title">{icon && <span className="polish-modal-icon"><UiIcon name={icon}/></span>}{title}</h2>
           <button
             ref={closeRef}
             type="button"

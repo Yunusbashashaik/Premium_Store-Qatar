@@ -1,15 +1,16 @@
 import { Link } from "react-router-dom";
 import ComplaintForm from "../components/ComplaintForm.jsx";
+import { UiIcon } from "../components/UiIcon.jsx";
 
 export default function ComplaintPage({ t }) {
   return (
     <main className="complaint-page">
       <section className="complaint-section container">
         <p className="complaint-back" data-reveal>
-          <Link to="/">← {t.backToHome}</Link>
+          <Link to="/"><UiIcon name="back"/> {t.backToHome}</Link>
         </p>
         <h1 className="complaint-page-title" data-reveal>
-          {t.complaintTitle}
+          <span className="polish-modal-icon"><UiIcon name="chat"/></span>{t.complaintTitle}
         </h1>
         <p className="complaint-page-lead" data-reveal style={{ "--reveal-delay": "80ms" }}>
           {t.complaintLead}
