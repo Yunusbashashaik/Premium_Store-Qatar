@@ -237,17 +237,20 @@ html[data-website-theme] {
   :root {--coherence-card-blur:11px;}
 }
 
-/* A quiet, same-theme wallpaper backdrop is visible through genuinely
-   translucent cards. The wallpaper is already loaded by the hero, is not
-   fixed or animated, and the blur never animates, keeping scroll smooth. */
+/* Catalog and live card samples share a clean, image-free palette stage.
+   Broad, soft radial lighting keeps the real frosted backdrop blur visible;
+   no hero wallpaper, custom upload, logo, artwork or repeated image is used. */
 html[data-website-theme] body .home-main .catalog-band,
 html:not([data-website-theme]) body .home-main .catalog-band,
 html body .theme-preview-grid {
   background-color:var(--coherence-bg)!important;
-  background-image:linear-gradient(155deg,color-mix(in srgb,var(--coherence-bg) 48%,transparent),color-mix(in srgb,var(--coherence-panel) 42%,transparent) 50%,color-mix(in srgb,var(--coherence-bg) 54%,transparent)),var(--wallpaper-image)!important;
-  background-size:100% 100%,max(720px,100%) auto!important;
-  background-position:center top,center top!important;
-  background-repeat:no-repeat,repeat-y!important;
+  background-image:
+    radial-gradient(ellipse 95% 28rem at 10% 2rem,color-mix(in srgb,var(--coherence-accent) 19%,var(--coherence-bg)),transparent 78%),
+    radial-gradient(ellipse 90% 32rem at 94% 24rem,color-mix(in srgb,var(--coherence-secondary) 14%,var(--coherence-bg)),transparent 80%),
+    linear-gradient(160deg,var(--coherence-bg),color-mix(in srgb,var(--coherence-panel) 55%,var(--coherence-bg)) 58%,var(--coherence-bg))!important;
+  background-size:100% 100%!important;
+  background-position:center top!important;
+  background-repeat:no-repeat!important;
   background-attachment:scroll!important;
 }
 html[data-website-theme] body :is(.home-main,.theme-preview-grid) .card.service-card.neon-subscription[data-card-appearance="matched"],
@@ -312,7 +315,7 @@ html:not([data-website-theme]):not([data-website-footer-override="true"]) body f
 html:not([data-website-theme]):not([data-website-footer-override="true"]) body footer.site-footer .footer-grid :is(.footer-meta-line a,.footer-phones a,.footer-email a){color:var(--coherence-secondary)!important;}
 html:not([data-website-theme]):not([data-website-footer-override="true"]) body footer.site-footer .footer-brand-block .social-link{background:var(--proposal-glass)!important;border-color:var(--proposal-border)!important;box-shadow:var(--proposal-shadow)!important;}
 
-/* Shared storefront/editor stage: glass samples use the same wallpaper, not
+/* Shared storefront/editor stage: glass samples use the same clean palette stage, not
    the opaque admin control-panel fill, without touching the site's hero. */
 html body .theme-preview-grid {
   padding:.85rem;border-radius:20px;overflow:hidden;

@@ -22,10 +22,11 @@ export default function CardBorderGlow({theme}) {
   const custom=theme.glowColorMode==="custom";
   const glowStyle={
       "--border-glow-color":custom?theme.glowColor:"var(--coherence-accent,#d4af37)",
-      "--border-glow-secondary":custom?`color-mix(in srgb,${theme.glowColor} 60%,white)`:"var(--coherence-secondary,#f0d78c)",
+      "--border-glow-secondary":custom?theme.glowColor2:"var(--glow-theme-secondary,var(--coherence-secondary,#5edeca))",
+      "--border-glow-third":custom?theme.glowColor3:"var(--glow-theme-third,#d996e7)",
       "--border-glow-duration":{slow:"10s",normal:"6s",fast:"3s"}[theme.glowSpeed],
       "--border-glow-opacity":theme.glowStrength/100,
-      "--border-glow-width":1 + theme.glowStrength*.018+"px",
+      "--border-glow-width":1.25 + theme.glowStrength*.025+"px",
   };
   return <>
     <span className="subscription-border-halo" aria-hidden="true" style={glowStyle}/>

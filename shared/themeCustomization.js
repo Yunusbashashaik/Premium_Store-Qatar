@@ -45,12 +45,12 @@ export const CARD_ADVANCED_RANGES=Object.freeze({
   imageSize:[36,120],imageRadius:[4,50],imageBackgroundOpacity:[1,100],
   titleSize:[12,24],descriptionSize:[10,18],priceSize:[12,28],buttonRadius:[4,40],buttonHeight:[44,70],buttonFontSize:[12,20],badgeRadius:[4,32],badgeFontSize:[10,16],
 });
-const cardNonBackgroundFields=new Set(["layout","sizeMode","width","height","glow","glowStrength","glowStyle","glowColorMode","glowColor","glowSpeed",...Object.keys(CARD_ADVANCED_DEFAULTS)]);
+const cardNonBackgroundFields=new Set(["layout","sizeMode","width","height","glow","glowStrength","glowStyle","glowColorMode","glowColor","glowColor2","glowColor3","glowSpeed",...Object.keys(CARD_ADVANCED_DEFAULTS)]);
 export const isCardBackgroundField=key=>!cardNonBackgroundFields.has(key);
 export const DEFAULT_CARD_THEME = Object.freeze({
   theme: "original", animation: true, speed: "normal", intensity: 70,
   brightness: 75, blur: 16, glow: true, glowStrength: 65,
-  glowStyle:"orbit",glowColorMode:"theme",glowColor:"#d4af37",glowSpeed:"normal",color: "brand",
+  glowStyle:"orbit",glowColorMode:"theme",glowColor:"#d4af37",glowColor2:"#5edeca",glowColor3:"#d996e7",glowSpeed:"normal",color: "brand",
   colorValue: "#d4af37", transparency: 25, hover: true, button: "gradient",
   layout: "vertical", sizeMode: "auto", width: 240, height: 280,
   ...CARD_ADVANCED_DEFAULTS,
@@ -70,7 +70,7 @@ const validators = {
   cardTheme: {
     theme: choice(...CARD_THEMES.map(t=>t.id)), animation: bool, speed, intensity: percent,
     brightness: percent, blur: integer(0,30), glow: bool, glowStrength: percent,
-    glowStyle:choice(...CARD_BORDER_GLOW_STYLES.map(t=>t.id)),glowColorMode:choice("theme","custom"),glowColor:hex,glowSpeed:speed,
+    glowStyle:choice(...CARD_BORDER_GLOW_STYLES.map(t=>t.id)),glowColorMode:choice("theme","custom"),glowColor:hex,glowColor2:hex,glowColor3:hex,glowSpeed:speed,
     color: choice("brand","theme"), colorValue: hex, transparency: percent, hover: bool,
     button: choice("glass","gradient","solid"), layout: choice("vertical","horizontal"),
     sizeMode: choice("auto","custom"), width: integer(160,560), height: integer(180,560),

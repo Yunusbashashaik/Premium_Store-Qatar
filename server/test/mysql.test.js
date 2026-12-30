@@ -150,13 +150,15 @@ test('MySQL end-to-end: edits, deletion, images, import rollback, complaint reso
     await request(app).put('/api/admin/settings').set(auth).send({ seasonal: { ...seasonal, enabled: false } }).expect(200);
     assert.equal((await request(app).get('/api/settings')).body.settings.seasonal.enabled, false);
     await request(app).put('/api/admin/settings').set(auth).send({ seasonal }).expect(200);
-    const themePatch = { websiteTheme: {...DEFAULT_WEBSITE_THEME, theme:'clay',introSpeed:'cinematic'}, cardTheme:{...DEFAULT_CARD_THEME,theme:'gold',layout:'horizontal',sizeMode:'custom',width:310,height:220,glowStyle:'comet',glowColorMode:'custom',glowColor:'#42c8ee',glowSpeed:'fast',cardRadius:28,cardGapX:18,imageFit:'contain',imageSize:90,titleSize:20,priceColorMode:'custom',priceColor:'#e9ba31',buttonHeight:52,badgeRadius:10},footerTheme:{...DEFAULT_FOOTER_THEME,theme:'aurora'},buttonHover:'liquid' };
+    const themePatch = { websiteTheme: {...DEFAULT_WEBSITE_THEME, theme:'clay',introSpeed:'cinematic'}, cardTheme:{...DEFAULT_CARD_THEME,theme:'gold',layout:'horizontal',sizeMode:'custom',width:310,height:220,glowStyle:'comet',glowColorMode:'custom',glowColor:'#42c8ee',glowColor2:'#f3b231',glowColor3:'#d464e8',glowSpeed:'fast',cardRadius:28,cardGapX:18,imageFit:'contain',imageSize:90,titleSize:20,priceColorMode:'custom',priceColor:'#e9ba31',buttonHeight:52,badgeRadius:10},footerTheme:{...DEFAULT_FOOTER_THEME,theme:'aurora'},buttonHover:'liquid' };
     await request(app).put('/api/admin/settings').set(auth).send(themePatch).expect(200);
     assert.equal((await getSettings(pool)).websiteTheme.theme,'clay');
     assert.equal((await getSettings(pool)).cardTheme.width,310);
     assert.equal((await getSettings(pool)).cardTheme.glowStyle,'comet');
     assert.equal((await getSettings(pool)).cardTheme.glowColorMode,'custom');
     assert.equal((await getSettings(pool)).cardTheme.glowColor,'#42c8ee');
+    assert.equal((await getSettings(pool)).cardTheme.glowColor2,'#f3b231');
+    assert.equal((await getSettings(pool)).cardTheme.glowColor3,'#d464e8');
     assert.equal((await getSettings(pool)).cardTheme.glowSpeed,'fast');
     for(const key of ['cardRadius','cardGapX','imageFit','imageSize','titleSize','priceColorMode','priceColor','buttonHeight','badgeRadius'])
       assert.equal((await getSettings(pool)).cardTheme[key],themePatch.cardTheme[key]);
@@ -254,7 +256,7 @@ test('all Qatar theme choices validate and use independent, normalized defaults'
     assert.doesNotThrow(()=>validateSettings({cardTheme:{glowStyle:id}}));
     assert.equal(normalizeCardTheme({glowStyle:id}).glowStyle,id);
   }
-  for(const field of ['glow','glowStrength','glowStyle','glowSpeed','glowColorMode','glowColor','width']) assert.equal(isCardBackgroundField(field),false);
+  for(const field of ['glow','glowStrength','glowStyle','glowSpeed','glowColorMode','glowColor','glowColor2','glowColor3','width']) assert.equal(isCardBackgroundField(field),false);
   assert.equal(isCardBackgroundField('theme'),true);
   for(const [key,[min,max]] of Object.entries(CARD_ADVANCED_RANGES)){
     assert.equal(isCardBackgroundField(key),false);
@@ -269,7 +271,7 @@ test('all Qatar theme choices validate and use independent, normalized defaults'
   assert.throws(()=>validateSettings({cardTheme:{buttonColor:'url(foo)'}}),/Invalid cardTheme/);
   assert.equal(normalizeCardTheme({glow:false}).glow,false);
   assert.equal(normalizeCardTheme({glow:false}).glowStyle,'orbit');
-  for(const cardTheme of [{glowStyle:'fake'},{glowSpeed:'turbo'},{glowColorMode:'brand'},{glowColor:'red'}]) assert.throws(()=>validateSettings({cardTheme}),/Invalid cardTheme/);
+  for(const cardTheme of [{glowStyle:'fake'},{glowSpeed:'turbo'},{glowColorMode:'brand'},{glowColor:'red'},{glowColor2:'url(fake)'},{glowColor3:'#bad'}]) assert.throws(()=>validateSettings({cardTheme}),/Invalid cardTheme/);
   assert.throws(()=>validateSettings({buttonHover:'fake'}),/Invalid button hover/);
   const service = validateService({ nameEn:'Offer',prices:{month:11,year:20},popular:'true',offerType:'newYear',offerExpiresAt:'2099-01-01T00:00:00Z' });
   assert.equal(service.popular,true); assert.equal(service.offerType,'newYear'); assert.equal(service.prices.month,11);
@@ -309,4 +311,34 @@ test("advanced design schema validates bounds, private profiles and safe fields"
   design.previous=snapshot;design.activeProfileId="profile-one";
   assert.equal(isWebsiteDesign(design),true);
   assert.deepEqual(publicWebsiteDesign(design).profiles,[]);assert.equal(publicWebsiteDesign(design).previous,null);
+});
+
+
+test('three glow colours are independent, typed, and preserved in design profiles and previous restore',()=>{
+  const old=normalizeCardTheme({glow:true,glowColorMode:'custom',glowColor:'#654321',glowStyle:'comet',glowSpeed:'slow',glowStrength:78});
+  assert.equal(old.glowColor,'#654321');
+  assert.equal(old.glowColor2,DEFAULT_CARD_THEME.glowColor2);
+  assert.equal(old.glowColor3,DEFAULT_CARD_THEME.glowColor3);
+  const custom={...old,glowColor2:'#00eeee',glowColor3:'#ff00aa'};
+  assert.equal(isCardBackgroundField('glowColor2'),false);
+  assert.equal(isCardBackgroundField('glowColor3'),false);
+  assert.doesNotThrow(()=>validateSettings({cardTheme:custom}));
+  const profile=designSnapshotFromSettings({cardTheme:custom,websiteTheme:{...DEFAULT_WEBSITE_THEME,cardOverride:false}});
+  const previous=designSnapshotFromSettings({cardTheme:old});
+  const design=structuredClone(DEFAULT_WEBSITE_DESIGN);
+  design.profiles=[{id:'three-colour',name:'Triple border',design:profile}];
+  design.activeProfileId='three-colour';design.previous=previous;
+  assert.equal(isWebsiteDesign(design),true);
+  const normalized=normalizeWebsiteDesign(design);
+  assert.equal(normalized.profiles[0].design.cardTheme.glowColor2,'#00eeee');
+  assert.equal(normalized.profiles[0].design.cardTheme.glowColor3,'#ff00aa');
+  assert.equal(normalized.profiles[0].design.websiteTheme.cardOverride,false);
+  assert.equal(normalized.previous.cardTheme.glowColor,'#654321');
+  assert.equal(normalized.previous.cardTheme.glowColor2,DEFAULT_CARD_THEME.glowColor2);
+  assert.equal(normalized.previous.cardTheme.glowColor3,DEFAULT_CARD_THEME.glowColor3);
+  const legacy=structuredClone(design);
+  delete legacy.profiles[0].design.cardTheme.glowColor2;
+  delete legacy.profiles[0].design.cardTheme.glowColor3;
+  assert.equal(isWebsiteDesign(legacy),true);
+  assert.equal(normalizeWebsiteDesign(legacy).profiles[0].design.cardTheme.glowColor2,DEFAULT_CARD_THEME.glowColor2);
 });

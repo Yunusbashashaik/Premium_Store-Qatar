@@ -43,7 +43,9 @@ const cardFields = [
   ["glowStyle","Border glow style","نمط توهج الحافة","select",opts(CARD_BORDER_GLOW_STYLES)],
   ["glowSpeed","Border glow speed","سرعة توهج الحافة","select",speeds],
   ["glowColorMode","Border glow colour mode","نمط لون توهج الحافة","select",[["theme","Theme colour","لون التصميم"],["custom","Custom colour","لون مخصص"]]],
-  ["glowColor","Custom border glow colour","لون توهج مخصص","color"],
+  ["glowColor","Custom glow colour 1 (primary)","لون التوهج المخصص الأول","color"],
+  ["glowColor2","Custom glow colour 2 (secondary)","لون التوهج المخصص الثاني","color"],
+  ["glowColor3","Custom glow colour 3 (third)","لون التوهج المخصص الثالث","color"],
   ["color","Colour mode","نمط اللون","select",modes],
   ["colorValue","Custom theme colour","لون مخصص","color"],
   ["transparency","Glass transparency","شفافية الزجاج","range",0,100,"%"],
@@ -78,7 +80,7 @@ const cardFields = [
 const CARD_GROUPS=[
   ["background","Background & animation","الخلفية والحركة",["theme","animation","speed","intensity","brightness","blur","color","colorValue","transparency","hover"]],
   ["layout","Layout & spacing","التخطيط والمسافات",["layout","sizeMode","width","height","cardRadius","cardBorderWidth","cardPadding","cardGapX","cardGapY","cardShadowStrength"]],
-  ["glow","Rounded border glow","توهج الحواف المستديرة",["glow","glowStrength","glowStyle","glowSpeed","glowColorMode","glowColor"]],
+  ["glow","Rounded border glow","توهج الحواف المستديرة",["glow","glowStrength","glowStyle","glowSpeed","glowColorMode","glowColor","glowColor2","glowColor3"]],
   ["image","Service artwork","صورة الخدمة",["imageSize","imageRadius","imageFit","imageBackgroundOpacity"]],
   ["text","Typography & pricing","النص والأسعار",["textAlign","titleSize","descriptionSize","priceSize","textColorMode","textColor","priceColorMode","priceColor"]],
   ["button","Buttons","الأزرار",["button","buttonRadius","buttonHeight","buttonFontSize","buttonColorMode","buttonColor"]],
@@ -218,6 +220,7 @@ export default function ThemeCustomization({settings,services,t,lang,onSave,onUp
           {activeCard?CARD_GROUPS.map(([id,en,ar,keys],index)=><details key={id} className="card-settings-group" open={index===0?true:undefined}>
             <summary><span>{choose(lang,en,ar)}</span><small>{keys.length} {choose(lang,"controls","إعدادات")}</small></summary>
             <div className="card-settings-group-body">
+              {id==="glow"&&<p className="theme-hint">{choose(lang,"Theme colour mode uses three complementary colours automatically. Custom colour mode uses your three selected colours.","يستخدم نمط التصميم ثلاثة ألوان متناسقة تلقائياً. يستخدم النمط المخصص الألوان الثلاثة المختارة.")}</p>}
               {keys.map(key=>{const field=cardFields.find(f=>f[0]===key);return <Field key={key} field={field} section={tab} value={card[key]} change={changeCard} lang={lang} disabled={busy}/>;})}
               <button type="button" className="btn btn-ghost card-group-reset" disabled={busy} onClick={()=>setCard(old=>({...old,...Object.fromEntries(keys.map(k=>[k,DEFAULT_CARD_THEME[k]]))}))}><UiIcon name="reset"/> {choose(lang,"Reset this group (draft)","إعادة ضبط هذه المجموعة (مسودة)")}</button>
             </div>

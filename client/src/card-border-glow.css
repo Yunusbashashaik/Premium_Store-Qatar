@@ -1,9 +1,24 @@
+/* Three distinct theme colours, with the active palette's primary/secondary
+   preserved on alternate themes. Original uses gold, turquoise and lilac.
+   Explicit custom mode supplies all three values on each actual card. */
+:root{--glow-theme-secondary:#5edeca;--glow-theme-third:#d996e7;}
+html[data-website-theme]{--glow-theme-secondary:var(--coherence-secondary);}
+html[data-website-theme="liquid"]{--glow-theme-third:#f6a0a7;}
+html[data-website-theme="aurora"]{--glow-theme-third:#f7cd75;}
+html[data-website-theme="prism"]{--glow-theme-third:#8ee4a5;}
+html[data-website-theme="clay"]{--glow-theme-third:#549bce;}
+html[data-website-theme="cosmic"]{--glow-theme-third:#68e2eb;}
+html[data-website-theme="editorial"]{--glow-theme-secondary:#668fb2;--glow-theme-third:#4abda4;}
+html[data-website-theme="jade"]{--glow-theme-secondary:#69cbe8;--glow-theme-third:#cf93ed;}
+html[data-design-palette-secondary]{--glow-theme-secondary:var(--coherence-secondary);}
 /* Separate, clipped rounded perimeter. Never paint over the frosted card
    interior, product artwork, text or controls, and never consume clicks. */
 html body .card.service-card.neon-subscription > .subscription-border-halo {
   position:absolute;inset:0;border-radius:inherit;z-index:2!important;
   pointer-events:none;opacity:calc(var(--border-glow-opacity)*.5);
-  box-shadow:inset 0 0 8px color-mix(in srgb,var(--border-glow-color) 75%,transparent);
+  box-shadow:inset 0 0 8px color-mix(in srgb,var(--border-glow-color) 45%,transparent),
+    inset 2px 0 6px color-mix(in srgb,var(--border-glow-secondary) 42%,transparent),
+    inset -2px 0 6px color-mix(in srgb,var(--border-glow-third) 42%,transparent);
 }
 html body .card.service-card.neon-subscription > .subscription-border-glow {
   position:absolute;inset:0;z-index:5!important;border-radius:inherit;
@@ -12,6 +27,8 @@ html body .card.service-card.neon-subscription > .subscription-border-glow {
   opacity:var(--border-glow-opacity);
   --edge:var(--border-glow-color);
   --edge2:var(--border-glow-secondary);
+  --edge3:var(--border-glow-third);
+  --edge-ring:conic-gradient(var(--edge) 0deg,var(--edge2) 120deg,var(--edge3) 240deg,var(--edge) 360deg);
   --edge-faint:color-mix(in srgb,var(--edge) 25%,transparent);
   --edge-bright:color-mix(in srgb,var(--edge) 65%,white);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
@@ -23,31 +40,31 @@ html body .card.service-card.neon-subscription > .subscription-border-glow {
   position:absolute;content:"";top:50%;left:50%;width:240%;height:240%;
   width:150cqmax;height:150cqmax;
   transform:translate(-50%,-50%);transform-origin:center;
-  background:conic-gradient(from 0deg,transparent 0deg 260deg,var(--edge-faint) 290deg,var(--edge) 326deg,var(--edge-bright) 344deg,var(--edge) 352deg,transparent 360deg);
+  background:conic-gradient(from 0deg,color-mix(in srgb,var(--edge3) 55%,transparent) 0deg,color-mix(in srgb,var(--edge2) 48%,transparent) 100deg,color-mix(in srgb,var(--edge) 46%,transparent) 185deg,var(--edge) 225deg,var(--edge2) 270deg,var(--edge3) 325deg,color-mix(in srgb,var(--edge3) 55%,transparent) 360deg);
   animation:subscription-border-orbit var(--border-glow-duration) linear infinite;
   animation-play-state:paused;
 }
 .subscription-border-glow[data-glow-visible="true"]::before{animation-play-state:running;}
-.subscription-border-glow[data-glow-style="soft-halo"]::before{background:var(--edge);animation:none;}
+.subscription-border-glow[data-glow-style="soft-halo"]::before{background:var(--edge-ring);animation:none;}
 .subscription-border-glow[data-glow-style="twin-orbit"]::before{
-  background:conic-gradient(transparent 0deg 105deg,var(--edge-faint) 130deg,var(--edge) 153deg,var(--edge-bright) 168deg,transparent 180deg 285deg,var(--edge-faint) 310deg,var(--edge2) 333deg,var(--edge-bright) 348deg,transparent 360deg);}
+  background:conic-gradient(transparent 0deg 55deg,var(--edge) 88deg,var(--edge2) 125deg,var(--edge3) 165deg,transparent 180deg 235deg,var(--edge3) 270deg,var(--edge2) 305deg,var(--edge) 345deg,transparent 360deg);}
 .subscription-border-glow[data-glow-style="comet"]::before{
-  background:conic-gradient(transparent 0deg 168deg,var(--edge-faint) 205deg,var(--edge) 290deg,var(--edge-bright) 345deg,transparent 350deg 360deg);}
+  background:conic-gradient(transparent 0deg 115deg,var(--edge-faint) 150deg,var(--edge) 210deg,var(--edge2) 277deg,var(--edge3) 340deg,transparent 350deg 360deg);}
 .subscription-border-glow[data-glow-style="pulse"]::before{
-  background:var(--edge);animation-name:subscription-border-breathe;animation-timing-function:ease-in-out;}
+  background:conic-gradient(var(--edge) 0deg,var(--edge) 40deg,var(--edge2) 117deg,var(--edge2) 162deg,var(--edge3) 240deg,var(--edge3) 286deg,var(--edge) 360deg);animation-name:subscription-border-breathe;animation-timing-function:ease-in-out;}
 .subscription-border-glow[data-glow-style="neon-flow"]::before{
-  background:conic-gradient(var(--edge) 0deg,var(--edge-faint) 75deg,var(--edge2) 140deg,var(--edge-bright) 175deg,var(--edge) 220deg,var(--edge-faint) 300deg,var(--edge));}
+  background:conic-gradient(var(--edge) 0deg,var(--edge2) 78deg,var(--edge3) 145deg,var(--edge) 210deg,var(--edge2) 274deg,var(--edge3) 328deg,var(--edge) 360deg);}
 .subscription-border-glow[data-glow-style="aurora"]::before{
-  background:conic-gradient(transparent 0deg,var(--edge) 65deg,var(--edge2) 115deg,transparent 180deg,color-mix(in srgb,var(--edge2) 70%,var(--edge)) 245deg,var(--edge) 315deg,transparent 360deg);}
+  background:conic-gradient(transparent 0deg,var(--edge) 50deg,var(--edge2) 104deg,var(--edge3) 146deg,transparent 180deg,var(--edge3) 225deg,var(--edge2) 275deg,var(--edge) 320deg,transparent 360deg);}
 .subscription-border-glow[data-glow-style="sparkle"]::before{
-  background:conic-gradient(transparent 0deg 18deg,var(--edge-bright) 22deg,transparent 27deg 78deg,var(--edge) 85deg,transparent 91deg 144deg,var(--edge-bright) 149deg,transparent 153deg 208deg,var(--edge2) 213deg,transparent 218deg 270deg,var(--edge-bright) 276deg,transparent 281deg 330deg,var(--edge) 337deg,transparent 344deg);}
+  background:conic-gradient(transparent 0deg 18deg,var(--edge) 24deg,transparent 34deg 78deg,var(--edge2) 88deg,transparent 98deg 138deg,var(--edge3) 150deg,transparent 160deg 208deg,var(--edge) 218deg,transparent 228deg 267deg,var(--edge2) 280deg,transparent 290deg 325deg,var(--edge3) 338deg,transparent 350deg);}
 .subscription-border-glow[data-glow-style="prism"]::before{
-  background:conic-gradient(var(--edge) 0deg,color-mix(in srgb,var(--edge) 58%,#ffb7ee) 65deg,var(--edge-bright) 120deg,var(--edge2) 175deg,color-mix(in srgb,var(--edge) 60%,#9de7ff) 235deg,var(--edge-bright) 295deg,var(--edge) 360deg);}
+  background:conic-gradient(var(--edge) 0deg,color-mix(in srgb,var(--edge) 55%,white) 45deg,var(--edge2) 120deg,color-mix(in srgb,var(--edge2) 55%,white) 165deg,var(--edge3) 240deg,color-mix(in srgb,var(--edge3) 55%,white) 285deg,var(--edge) 360deg);}
 @keyframes subscription-border-orbit{to{transform:translate(-50%,-50%) rotate(360deg);}}
 @keyframes subscription-border-breathe{0%,100%{opacity:.25;}50%{opacity:1;}}
 /* Browsers without composite masks get a safe static thin colored outline. */
 @supports not ((mask-composite:exclude) or (-webkit-mask-composite:xor)){
-  html body .card.service-card.neon-subscription > .subscription-border-glow{padding:0;border:var(--border-glow-width) solid var(--edge);-webkit-mask:none;mask:none;}
+  html body .card.service-card.neon-subscription > .subscription-border-glow{padding:0;border:var(--border-glow-width) solid var(--edge);border-right-color:var(--edge2);border-bottom-color:var(--edge3);border-left-color:var(--edge2);-webkit-mask:none;mask:none;}
   .subscription-border-glow::before{display:none;}
 }
 @media(prefers-reduced-motion:reduce){
