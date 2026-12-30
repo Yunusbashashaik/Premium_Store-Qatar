@@ -1,6 +1,8 @@
 import { sendStorefront } from "./storefront.js";
 import { listPublicServices } from "./models/Service.js";
-import { getAllSettings } from "./models/Settings.js";
+import { getAllSettings, getSetting, setSetting } from "./models/Settings.js";
+import { registerDesignAssetStorageRoutes } from "./mysql/designAssets.js";
+import { requireAdmin } from "./middleware/auth.js";
 import cors from "cors";
 import express from "express";
 import path from "path";
@@ -34,6 +36,7 @@ app.get("/api/health", (_req, res) => {
 app.use("/api/uploads", express.static(getUploadsDir()));
 app.use("/api/services", servicesRouter);
 app.use("/api/settings", settingsRouter);
+registerDesignAssetStorageRoutes(app,{read:getSetting,write:(key,value)=>{if(!getSetting(key))setSetting(key,value);}},requireAdmin);
 app.use("/api/admin", adminRouter);
 app.use("/api/complaints", complaintRouter);
 

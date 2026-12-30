@@ -1,3 +1,5 @@
+import { UiIcon } from "./UiIcon.jsx";
+import { DESIGN_NAV_ITEMS, localizedDesignText } from "@shared/websiteDesign.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -39,16 +41,20 @@ export default function Layout({ lang, setLang, t }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { settings } = useSettings();
+  const designHeader = settings.websiteDesign?.overrides?.header;
+  const designFooter = settings.websiteDesign?.overrides?.footer;
+  const menuOrder = designHeader?.menuOrder?.length ? designHeader.menuOrder : DESIGN_NAV_ITEMS;
+  const menuIcon = (name) => designHeader?.menuIcons === "show" ? <UiIcon name={name} className="ui-icon design-menu-icon" /> : null;
   const footerScene = websiteFooterScene(settings.websiteTheme);
   const isHome = location.pathname === "/" || location.pathname === "";
-  const [modal, setModal] = useState(null);
+  const [modal, setModal] = useState(websiteThemePreview?.screen==="about"?"about":websiteThemePreview?.screen==="complaint"?"complaint":null);
   const [activeSection, setActiveSection] = useState(null);
   const introEnabled = settings.websiteTheme.introEnabled && (!websiteThemePreview || websiteThemePreview.intro);
   const [entrance, setEntrance] = useState(() => isHome && introEnabled && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const showEntrance=entrance && introEnabled;
   const [brandCycle, setBrandCycle] = useState(0);
   const finishEntrance = useCallback(() => { setEntrance(false); setBrandCycle(v => v + 1); }, []);
-  const [adminOpen, setAdminOpen] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(websiteThemePreview?.screen==="login");
   const [menuOpen, setMenuOpen] = useState(false);
   const [subsOpen, setSubsOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
@@ -137,6 +143,7 @@ export default function Layout({ lang, setLang, t }) {
   }, [services]);
 
   const openFab = useCallback(() => {
+    if(websiteThemePreview)return;
     const phone = nextSupportNumber();
     const msg =
       lang === "ar"
@@ -223,24 +230,13 @@ export default function Layout({ lang, setLang, t }) {
     return () => window.removeEventListener("gs:open-modal", onOpen);
   }, [openModal]);
 
-  return (
-    <>
-    <WebsiteEntrance active={showEntrance} onFinish={finishEntrance} lang={lang} theme={settings.websiteTheme}/>
-    <div className={`app-shell${isHome ? " home-shell" : ""}`} ref={shellRef} data-entrance={showEntrance ? "true" : undefined} inert={showEntrance ? true : undefined}>
-      <header className="site-header">
-        <div className="container header-inner">
-          <Link to="/" className="logo" aria-label="Premium Store" onClick={handleLogo}>
-            <Logo key={brandCycle} showTagline />
-          </Link>
-
-          <nav className={`site-nav${menuOpen ? " open" : ""}`} aria-label="Primary">
-            <ul className="nav-links">
-              <li>
+  const navItems = {
+    home: (<li key="home" data-design-nav="home">
                 <Link to="/" className="nav-link-btn" data-active={activeNav === "home"} onClick={handleHomeLink}>
-                  {t.navHome}
+                  {menuIcon("globe")}{t.navHome}
                 </Link>
-              </li>
-              <li className={`nav-dropdown${subsOpen ? " open" : ""}`} ref={subsRef}>
+              </li>),
+    subscriptions: (<li key="subscriptions" data-design-nav="subscriptions" className={`nav-dropdown${subsOpen ? " open" : ""}`} ref={subsRef}>
                 <button
                   type="button"
                   className="nav-link-btn"
@@ -249,7 +245,7 @@ export default function Layout({ lang, setLang, t }) {
                   aria-haspopup="true"
                   onClick={() => setSubsOpen((v) => !v)}
                 >
-                  {t.navSubscriptions}
+                  {menuIcon("grid")}{t.navSubscriptions}
                   <svg className="nav-caret" viewBox="0 0 24 24" aria-hidden="true">
                     <path fill="currentColor" d="M7 10l5 5 5-5z" />
                   </svg>
@@ -286,8 +282,8 @@ export default function Layout({ lang, setLang, t }) {
                     </button>
                   </div>
                 ) : null}
-              </li>
-              <li>
+              </li>),
+    how: (<li key="how" data-design-nav="how">
                 <button
                   type="button"
                   className="nav-link-btn"
@@ -296,10 +292,10 @@ export default function Layout({ lang, setLang, t }) {
                   aria-expanded={modal === "how"}
                   onClick={() => openModal("how")}
                 >
-                  {t.navHowItWorks}
+                  {menuIcon("rocket")}{t.navHowItWorks}
                 </button>
-              </li>
-              <li>
+              </li>),
+    about: (<li key="about" data-design-nav="about">
                 <button
                   type="button"
                   className="nav-link-btn"
@@ -308,10 +304,10 @@ export default function Layout({ lang, setLang, t }) {
                   aria-expanded={modal === "about"}
                   onClick={() => openModal("about")}
                 >
-                  {t.aboutTitle}
+                  {menuIcon("users")}{t.aboutTitle}
                 </button>
-              </li>
-              <li>
+              </li>),
+    contact: (<li key="contact" data-design-nav="contact">
                 <button
                   type="button"
                   className="nav-link-btn"
@@ -320,10 +316,10 @@ export default function Layout({ lang, setLang, t }) {
                   aria-expanded={modal === "contact"}
                   onClick={() => openModal("contact")}
                 >
-                  {t.navContact}
+                  {menuIcon("phone")}{t.navContact}
                 </button>
-              </li>
-              <li>
+              </li>),
+    complaint: (<li key="complaint" data-design-nav="complaint">
                 <button
                   type="button"
                   className="nav-link-btn"
@@ -332,9 +328,24 @@ export default function Layout({ lang, setLang, t }) {
                   aria-expanded={modal === "complaint"}
                   onClick={() => openModal("complaint")}
                 >
-                  {t.navComplaint}
+                  {menuIcon("message")}{t.navComplaint}
                 </button>
-              </li>
+              </li>),
+  };
+
+  return (
+    <>
+    <WebsiteEntrance active={showEntrance} onFinish={finishEntrance} lang={lang} theme={settings.websiteTheme} design={settings.websiteDesign?.overrides}/>
+    <div className={`app-shell${isHome ? " home-shell" : ""}`} ref={shellRef} data-entrance={showEntrance ? "true" : undefined} inert={showEntrance ? true : undefined}>
+      <header className="site-header" data-design-header-scroll={designHeader?.scroll || "theme"} data-design-brand-name={designHeader?.brandName || "theme"}>
+        <div className="container header-inner">
+          <Link to="/" className="logo" aria-label={localizedDesignText(designHeader,"name",lang,"Premium Store")} onClick={handleLogo}>
+            <Logo key={brandCycle} showTagline lang={lang} headerLogo />
+          </Link>
+
+          <nav className={`site-nav${menuOpen ? " open" : ""}`} aria-label="Primary">
+            <ul className="nav-links">
+              {menuOrder.map(id=>navItems[id])}
             </ul>
           </nav>
 
@@ -467,12 +478,12 @@ export default function Layout({ lang, setLang, t }) {
         <div className="container footer-grid footer-grid--compact">
           <div className="footer-brand-block">
             <strong className="footer-brand">
-              <Logo className="logo-footer" />
+              <Logo className="logo-footer" lang={lang} />
             </strong>
-            <p className="footer-meta-line">
+            {designFooter?.owners!=="hide" && (<p className="footer-meta-line">
               <span>{t.ownedManagedBy} {ownerNames}</span>
-            </p>
-            <SocialLinks t={t} />
+            </p>)}
+            {designFooter?.social!=="hide" && (<SocialLinks t={t} />)}
           </div>
           <div className="footer-contact-block">
               <span className="footer-phones"><span className="footer-wa-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -493,13 +504,13 @@ export default function Layout({ lang, setLang, t }) {
                 <a dir="ltr" href={`mailto:${complaintEmail}`}>{complaintEmail}</a>
               </span>
           </div>
-          <div className="developer-credit" dir="ltr">
+          {designFooter?.developer!=="hide" && (<div className="developer-credit" dir="ltr">
             <span>Designed &amp; Developed by</span>
             <div className="developer-name-slot">
               <strong className="footer-developer-name">Yunusbasha Shaik</strong>
             </div>
             <span>Developer <span aria-hidden="true">&lt;/&gt;</span></span>
-          </div>
+          </div>)}
         </div>
       </footer>
 
@@ -517,8 +528,8 @@ export default function Layout({ lang, setLang, t }) {
       ) : null}
 
       {modal === "about" ? (
-        <GlassModal title={t.aboutTitle} onClose={closeModal} className="public-about-modal" icon="info">
-          <div className="public-about-intro"><Logo showTagline/><p className="modal-prose">{aboutText || t.brandIntro}</p></div>
+        <GlassModal title={t.aboutTitle} onClose={closeModal} className="design-about-dialog public-about-modal" icon="info">
+          <div className="public-about-intro"><Logo showTagline lang={lang}/><p className="modal-prose">{aboutText || t.brandIntro}</p></div>
           <div className="public-about-details"><OwnerBlock label={t.adminOwnerBlock} heading={t.ownedManagedBy} names={ownerNames} numbers={whatsappNumbers} /><SocialLinks t={t} /></div>
         </GlassModal>
       ) : null}
@@ -549,13 +560,13 @@ export default function Layout({ lang, setLang, t }) {
       ) : null}
 
       {modal === "complaint" ? (
-        <GlassModal title={t.complaintTitle} onClose={closeModal} wide className="public-complaint-modal" icon="chat">
+        <GlassModal title={t.complaintTitle} onClose={closeModal} wide className="design-complaint-dialog public-complaint-modal" icon="chat">
           <p className="modal-prose complaint-modal-lead">{t.complaintLead}</p>
           <ComplaintForm t={t} />
         </GlassModal>
       ) : null}
 
-      {!websiteThemePreview && <AdminPanel open={adminOpen} onClose={() => setAdminOpen(false)} t={t} />}
+      {(!websiteThemePreview || websiteThemePreview.screen==="login") && <AdminPanel previewOnly={Boolean(websiteThemePreview)} open={adminOpen} onClose={() => setAdminOpen(false)} t={t} />}
     </div>
     </>
   );

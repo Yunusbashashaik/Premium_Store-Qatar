@@ -1,3 +1,4 @@
+import { DEFAULT_WEBSITE_DESIGN, DESIGN_SECTIONS, designSnapshotFromSettings, isWebsiteDesign, normalizeWebsiteDesign, publicWebsiteDesign } from "../../shared/websiteDesign.js";
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import fs from 'node:fs/promises';
@@ -161,6 +162,35 @@ test('MySQL end-to-end: edits, deletion, images, import rollback, complaint reso
       assert.equal((await getSettings(pool)).cardTheme[key],themePatch.cardTheme[key]);
     assert.equal((await getSettings(pool)).websiteTheme.cardOverride,false);
     await request(app).put('/api/admin/settings').set(auth).send({websiteTheme:{theme:'invalid'}}).expect(400);
+    const logo=await fs.readFile(new URL('../../logo.jpg',import.meta.url));
+    await request(app).post('/api/admin/design-assets').attach('image',logo,{filename:'logo.jpg',contentType:'image/jpeg'}).expect(401);
+    const asset=(await request(app).post('/api/admin/design-assets').set(auth).attach('image',logo,{filename:'logo.jpg',contentType:'image/jpeg'}).expect(201)).body.url;
+    assert.match(asset,/^\/api\/design-assets\/[a-f0-9]{32}$/);
+    const downloaded=await request(app).get(asset).expect('Content-Type',/image\/jpeg/).expect('X-Content-Type-Options','nosniff').expect(200);
+    assert.deepEqual(downloaded.body,logo);
+    await request(app).post('/api/admin/design-assets').set(auth).attach('image',Buffer.from('<svg/>'),{filename:'fake.jpg',contentType:'image/jpeg'}).expect(400);
+    const baseline=await getSettings(pool);
+    const design=structuredClone(DEFAULT_WEBSITE_DESIGN);
+    Object.assign(design.overrides.palette,{primary:'#11aa77',wallpaper:asset});
+    Object.assign(design.overrides.header,{nameEn:'Qatar test appearance',logo:asset});
+    Object.assign(design.overrides.home,{headlineEn:'Fixture only',sectionOrder:['catalog','hero','trust','features']});
+    Object.assign(design.overrides.footer,{background:'#112233',social:'hide'});
+    Object.assign(design.overrides.entrance,{style:'fade',duration:2400});
+    Object.assign(design.overrides.admin,{accent:'#66aabb',loginWidth:440});
+    Object.assign(design.overrides.responsive,{desktopColumns:4,mobileGap:12});
+    design.previous=designSnapshotFromSettings(baseline);
+    design.profiles=[{id:'fixture-profile',name:'Private test profile',design:designSnapshotFromSettings(baseline,design.overrides)}];
+    design.activeProfileId='fixture-profile';
+    await request(app).put('/api/admin/settings').set(auth).send({websiteDesign:design}).expect(200);
+    assert.deepEqual((await getSettings(pool)).websiteDesign,design);
+    const publicDesign=(await request(app).get('/api/settings').expect(200)).body.settings.websiteDesign;
+    assert.deepEqual(publicDesign,publicWebsiteDesign(design));
+    assert.deepEqual(publicDesign.profiles,[]);
+    assert.equal(publicDesign.previous,null);
+    const invalidDesign=structuredClone(design);invalidDesign.overrides.palette.wallpaper='javascript:alert(1)';
+    await request(app).put('/api/admin/settings').set(auth).send({websiteDesign:invalidDesign}).expect(400);
+    assert.deepEqual((await getSettings(pool)).websiteDesign,design);
+
     const created = await request(app).post('/api/admin/services').set(auth).send({ nameEn: 'Custom', nameAr: 'اختبار', prices: { month: 7.125, year: 77 } }).expect(201);
     const id = created.body.service.id;
     await request(app).put(`/api/admin/services/${id}`).set(auth).send({ prices: { month: 11, year: 111 }, popular: true, offerType: 'newYear', offerExpiresAt: '2099-01-01T00:00:00Z' }).expect(200);
@@ -196,6 +226,8 @@ test('MySQL end-to-end: edits, deletion, images, import rollback, complaint reso
     const live = (await request(app).get('/api/services').expect(200)).body.services;
     assert.equal(live[0].prices.month, 11); assert.equal(live[0].nameAr, 'اختبار'); assert.equal(live[0].popular,true); assert.equal(live[0].offerType,'newYear');
     const savedTheme=(await getSettings(pool)); for(const k of Object.keys(themePatch)) assert.deepEqual(savedTheme[k],themePatch[k]);
+    assert.deepEqual(savedTheme.websiteDesign,design);
+    assert.deepEqual((await request(app).get(asset).expect(200)).body,logo);
     assert.equal((await request(app).get('/api/settings')).body.settings.aboutEn, 'Saved text');
     assert.deepEqual((await request(app).get('/api/settings')).body.settings.seasonal, seasonal);
     const complaints = (await request(app).get('/api/admin/complaints').set(freshAuth).expect(200)).body.complaints;
@@ -253,4 +285,28 @@ test('badge schema upgrade is additive and idempotent with no catalog writes', a
   await createSchema(db); await createSchema(db);
   assert.equal(queries.filter(x=>x.startsWith("ALTER TABLE services ADD COLUMN popular")).length,1);
   assert.equal(queries.filter(x=>/^\s*(DELETE|UPDATE|TRUNCATE|DROP)\s/i.test(x)).length,0);
+});
+
+
+test("advanced design schema validates bounds, private profiles and safe fields",()=>{
+  assert.equal(isWebsiteDesign(DEFAULT_WEBSITE_DESIGN),true);
+  assert.deepEqual(normalizeWebsiteDesign({}),DEFAULT_WEBSITE_DESIGN);
+  for(const section of DESIGN_SECTIONS)for(const field of section.fields){
+    const next=structuredClone(DEFAULT_WEBSITE_DESIGN);
+    const value=field.type==="number"?field.max:field.type==="color"?"#abc123":field.type==="select"?field.options.at(-1):field.type==="order"?[...field.options].reverse():field.type==="asset"?"https://example.com/image.webp":"Example";
+    next.overrides[section.id][field.key]=value;
+    assert.equal(isWebsiteDesign(next),true,section.id+"."+field.key);
+    assert.deepEqual(normalizeWebsiteDesign(next).overrides[section.id][field.key],value);
+  }
+  for(const [section,key,value] of [["palette","wallpaper","javascript:alert(1)"],["header","menuOrder",["home","home"]],["responsive","mobileColumns",99],["admin","accent","url(unsafe)"],["palette","font","raw CSS"]]){
+    const next=structuredClone(DEFAULT_WEBSITE_DESIGN);next.overrides[section][key]=value;
+    assert.equal(isWebsiteDesign(next),false);assert.throws(()=>validateSettings({websiteDesign:next}),/Invalid advanced/);
+  }
+  const design=structuredClone(DEFAULT_WEBSITE_DESIGN);
+  const snapshot=designSnapshotFromSettings({adminPassword:"NEVER",aboutEn:"DO NOT COPY",ownersEn:"DO NOT COPY"});
+  assert.equal(Object.hasOwn(snapshot,"adminPassword"),false);assert.equal(Object.hasOwn(snapshot,"ownersEn"),false);
+  design.profiles=[{id:"profile-one",name:"Saved private theme",design:snapshot}];
+  design.previous=snapshot;design.activeProfileId="profile-one";
+  assert.equal(isWebsiteDesign(design),true);
+  assert.deepEqual(publicWebsiteDesign(design).profiles,[]);assert.equal(publicWebsiteDesign(design).previous,null);
 });

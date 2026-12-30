@@ -1,3 +1,4 @@
+import { isWebsiteDesign, normalizeWebsiteDesign } from "../../../shared/websiteDesign.js";
 import { isWebsiteTheme, normalizeWebsiteTheme } from "../../../shared/websiteTheme.js";
 import { isButtonHover, normalizeButtonHover } from "../../../shared/buttonHover.js";
 import { isThemeSettings, normalizeThemeSettings } from "../../../shared/themeCustomization.js";
@@ -42,6 +43,7 @@ export function getAllSettings() {
     footerTheme: normalizeThemeSettings("footerTheme", getSetting("footerTheme")),
     buttonHover: normalizeButtonHover(getSetting("buttonHover")),
     websiteTheme: normalizeWebsiteTheme(getSetting("websiteTheme")),
+    websiteDesign: normalizeWebsiteDesign(getSetting("websiteDesign")),
     complaintEmail: getSetting("complaintEmail", DEFAULT_SETTINGS.complaintEmail),
     whatsappNumbers: getSetting(
       "whatsappNumbers",
@@ -56,6 +58,7 @@ export function getAllSettings() {
 }
 
 export function updateSettings(patch = {}) {
+  if(patch.websiteDesign!==undefined&&!isWebsiteDesign(patch.websiteDesign))throw new Error("Invalid advanced website design settings");
   if (patch.websiteTheme !== undefined && !isWebsiteTheme(patch.websiteTheme)) throw new Error("Invalid website theme settings");
   if (patch.buttonHover !== undefined && !isButtonHover(patch.buttonHover)) throw new Error("Invalid button hover effect");
   for (const key of ["cardTheme", "footerTheme"]) {
@@ -112,6 +115,7 @@ export function updateSettings(patch = {}) {
 
   if (patch.buttonHover !== undefined) setSetting("buttonHover", patch.buttonHover);
   if (patch.websiteTheme !== undefined) setSetting("websiteTheme", normalizeWebsiteTheme(patch.websiteTheme, getSetting("websiteTheme")));
+  if(patch.websiteDesign!==undefined)setSetting("websiteDesign",normalizeWebsiteDesign(patch.websiteDesign));
   const saved = getAllSettings();
   persistAdminState();
   return saved;
@@ -127,6 +131,7 @@ export function replaceAllSettings(settings) {
   for (const key of ["cardTheme", "footerTheme"]) next[key] = normalizeThemeSettings(key, settings[key], getSetting(key));
   next.buttonHover = normalizeButtonHover(settings.buttonHover ?? getSetting("buttonHover"));
   next.websiteTheme = normalizeWebsiteTheme(settings.websiteTheme, getSetting("websiteTheme"));
+  next.websiteDesign = normalizeWebsiteDesign(settings.websiteDesign ?? getSetting("websiteDesign"));
   for (const [key, value] of Object.entries(next)) {
     setSetting(key, value);
   }

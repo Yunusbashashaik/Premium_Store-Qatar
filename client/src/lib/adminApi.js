@@ -1,3 +1,4 @@
+import { publicWebsiteDesign } from "@shared/websiteDesign.js";
 
 
 
@@ -263,6 +264,13 @@ export async function adminFetchSettings(token) {
   return data.settings;
 }
 
+export async function adminUploadDesignAsset(token,file){
+  const formData=new FormData();formData.append("image",file);
+  const data=await requestJson("/api/admin/design-assets",{method:"POST",token,formData});
+  if(typeof data.url!=="string"||!/^\/api\/design-assets\/[a-f0-9]{32}$/.test(data.url))throw new Error("Invalid design asset response");
+  return data.url;
+}
+
 export async function adminSaveSettings(token, patch) {
   const data = await requestJson("/api/admin/settings", {
     method: "PUT",
@@ -270,7 +278,7 @@ export async function adminSaveSettings(token, patch) {
     body: patch,
   });
   rememberLiveSettings(data.settings);
-  window.dispatchEvent(new CustomEvent("gs:settings-updated", {detail:data.settings}));
+  window.dispatchEvent(new CustomEvent("gs:settings-updated", {detail:{...data.settings,websiteDesign:publicWebsiteDesign(data.settings.websiteDesign)}}));
   return data.settings;
 }
 
@@ -327,6 +335,7 @@ function readLiveCache(key) {
 }
 
 function writeLiveCache(key, value) {
+  try{if(window.parent!==window&&new URLSearchParams(window.location.search).has("websiteThemePreview"))return;}catch{/* normal cache path */}
   try {
     localStorage.setItem(key, JSON.stringify(value));
   } catch {
@@ -377,7 +386,7 @@ async function loadCatalog() {
 }
 
 export function rememberLiveSettings(settings) {
-  if (settings && typeof settings === "object") writeLiveCache(LIVE_SETTINGS_KEY, settings);
+  if (settings && typeof settings === "object") writeLiveCache(LIVE_SETTINGS_KEY, {...settings,websiteDesign:publicWebsiteDesign(settings.websiteDesign)});
 }
 
 export async function fetchPublicSettings() {
@@ -385,7 +394,7 @@ export async function fetchPublicSettings() {
     try {
       const data = await requestJson("/api/settings");
       if (data.settings) {
-        writeLiveCache(LIVE_SETTINGS_KEY, data.settings);
+        writeLiveCache(LIVE_SETTINGS_KEY, {...data.settings,websiteDesign:publicWebsiteDesign(data.settings.websiteDesign)});
         return data.settings;
       }
     } catch {

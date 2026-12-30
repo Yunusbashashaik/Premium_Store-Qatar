@@ -1,3 +1,4 @@
+import { localizedDesignText } from "@shared/websiteDesign.js";
 import { useEffect, useState } from "react";
 import "./subscription-glass.css";
 import "./theme-customization.css";
@@ -32,6 +33,9 @@ function CardAtmosphere({ service }) {
 
 export default function ServiceCard({ service, lang, t, onViewPlans, themeOverride, independentAppearance, preview = false }) {
   const { settings } = useSettings();
+  const designHome=settings.websiteDesign?.overrides?.home;
+  const popularLabel=localizedDesignText(designHome,"popular",lang,t.popularBadge);
+  const unavailableLabel=localizedDesignText(designHome,"outOfStock",lang,t.outOfStock);
   const theme = normalizeCardTheme(themeOverride ?? settings.cardTheme);
   // An old no-op save could set cardOverride even when the entire Original card
   // configuration still equals its defaults. Render the modern Original design
@@ -70,7 +74,7 @@ export default function ServiceCard({ service, lang, t, onViewPlans, themeOverri
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <path fill="currentColor" d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 5v6.59l4.2 4.2-1.41 1.41L11 14.41V7z" />
       </svg>
-      {t.outOfStock}
+      {unavailableLabel}
     </span>
   ) : null;
 
@@ -86,7 +90,7 @@ export default function ServiceCard({ service, lang, t, onViewPlans, themeOverri
       <CardAtmosphere service={service} />
       {stacked && (service.popular || statusBadge) ? (
         <div className="service-badge-stack">
-          {service.popular && <span className="service-popular-badge">🔥 {t.popularBadge}</span>}
+          {service.popular && <span className="service-popular-badge">🔥 {popularLabel}</span>}
           {statusBadge}
         </div>
       ) : statusBadge}
@@ -118,7 +122,7 @@ export default function ServiceCard({ service, lang, t, onViewPlans, themeOverri
         disabled={oos}
         onClick={() => onViewPlans?.(service)}
       >
-        {oos ? t.outOfStock : `${t.viewPlans} →`}
+        {oos ? unavailableLabel : `${t.viewPlans} →`}
       </button>
     </article>
   );
