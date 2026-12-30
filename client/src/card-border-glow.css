@@ -1,0 +1,57 @@
+/* Separate, clipped rounded perimeter. Never paint over the frosted card
+   interior, product artwork, text or controls, and never consume clicks. */
+html body .card.service-card.neon-subscription > .subscription-border-halo {
+  position:absolute;inset:0;border-radius:inherit;z-index:2!important;
+  pointer-events:none;opacity:calc(var(--border-glow-opacity)*.5);
+  box-shadow:inset 0 0 8px color-mix(in srgb,var(--border-glow-color) 75%,transparent);
+}
+html body .card.service-card.neon-subscription > .subscription-border-glow {
+  position:absolute;inset:0;z-index:5!important;border-radius:inherit;
+  pointer-events:none;overflow:hidden;container-type:size;
+  padding:var(--border-glow-width);
+  opacity:var(--border-glow-opacity);
+  --edge:var(--border-glow-color);
+  --edge2:var(--border-glow-secondary);
+  --edge-faint:color-mix(in srgb,var(--edge) 25%,transparent);
+  --edge-bright:color-mix(in srgb,var(--edge) 65%,white);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+}
+.subscription-border-glow::before {
+  position:absolute;content:"";top:50%;left:50%;width:240%;height:240%;
+  width:150cqmax;height:150cqmax;
+  transform:translate(-50%,-50%);transform-origin:center;
+  background:conic-gradient(from 0deg,transparent 0deg 260deg,var(--edge-faint) 290deg,var(--edge) 326deg,var(--edge-bright) 344deg,var(--edge) 352deg,transparent 360deg);
+  animation:subscription-border-orbit var(--border-glow-duration) linear infinite;
+  animation-play-state:paused;
+}
+.subscription-border-glow[data-glow-visible="true"]::before{animation-play-state:running;}
+.subscription-border-glow[data-glow-style="soft-halo"]::before{background:var(--edge);animation:none;}
+.subscription-border-glow[data-glow-style="twin-orbit"]::before{
+  background:conic-gradient(transparent 0deg 105deg,var(--edge-faint) 130deg,var(--edge) 153deg,var(--edge-bright) 168deg,transparent 180deg 285deg,var(--edge-faint) 310deg,var(--edge2) 333deg,var(--edge-bright) 348deg,transparent 360deg);}
+.subscription-border-glow[data-glow-style="comet"]::before{
+  background:conic-gradient(transparent 0deg 168deg,var(--edge-faint) 205deg,var(--edge) 290deg,var(--edge-bright) 345deg,transparent 350deg 360deg);}
+.subscription-border-glow[data-glow-style="pulse"]::before{
+  background:var(--edge);animation-name:subscription-border-breathe;animation-timing-function:ease-in-out;}
+.subscription-border-glow[data-glow-style="neon-flow"]::before{
+  background:conic-gradient(var(--edge) 0deg,var(--edge-faint) 75deg,var(--edge2) 140deg,var(--edge-bright) 175deg,var(--edge) 220deg,var(--edge-faint) 300deg,var(--edge));}
+.subscription-border-glow[data-glow-style="aurora"]::before{
+  background:conic-gradient(transparent 0deg,var(--edge) 65deg,var(--edge2) 115deg,transparent 180deg,color-mix(in srgb,var(--edge2) 70%,var(--edge)) 245deg,var(--edge) 315deg,transparent 360deg);}
+.subscription-border-glow[data-glow-style="sparkle"]::before{
+  background:conic-gradient(transparent 0deg 18deg,var(--edge-bright) 22deg,transparent 27deg 78deg,var(--edge) 85deg,transparent 91deg 144deg,var(--edge-bright) 149deg,transparent 153deg 208deg,var(--edge2) 213deg,transparent 218deg 270deg,var(--edge-bright) 276deg,transparent 281deg 330deg,var(--edge) 337deg,transparent 344deg);}
+.subscription-border-glow[data-glow-style="prism"]::before{
+  background:conic-gradient(var(--edge) 0deg,color-mix(in srgb,var(--edge) 58%,#ffb7ee) 65deg,var(--edge-bright) 120deg,var(--edge2) 175deg,color-mix(in srgb,var(--edge) 60%,#9de7ff) 235deg,var(--edge-bright) 295deg,var(--edge) 360deg);}
+@keyframes subscription-border-orbit{to{transform:translate(-50%,-50%) rotate(360deg);}}
+@keyframes subscription-border-breathe{0%,100%{opacity:.25;}50%{opacity:1;}}
+/* Browsers without composite masks get a safe static thin colored outline. */
+@supports not ((mask-composite:exclude) or (-webkit-mask-composite:xor)){
+  html body .card.service-card.neon-subscription > .subscription-border-glow{padding:0;border:var(--border-glow-width) solid var(--edge);-webkit-mask:none;mask:none;}
+  .subscription-border-glow::before{display:none;}
+}
+@media(prefers-reduced-motion:reduce){
+  .subscription-border-glow::before{animation:none!important;}
+}
+
+html body :is(.home-main,.theme-preview-grid) .card.service-card.neon-subscription[data-card-appearance][data-card-glow="false"]{box-shadow:0 4px 12px #0003!important;}

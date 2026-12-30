@@ -13,6 +13,8 @@ import "./website-theme.css";
 import "./website-entrance.css";
 import "./qatar-original.css";
 import "./admin-public-polish.css";
+import "./card-border-glow.css";
+import "./card-advanced.css";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

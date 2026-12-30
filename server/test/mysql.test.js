@@ -7,7 +7,7 @@ import request from 'supertest';
 import { createPool, createSchema, validateService, validateSettings, getSettings } from '../src/mysql/store.js';
 import { createApp, importState } from '../src/mysql/app.js';
 import { hashPassword, verifyPassword } from '../src/mysql/auth.js';
-import { DEFAULT_CARD_THEME, DEFAULT_FOOTER_THEME } from '../../shared/themeCustomization.js';
+import { DEFAULT_CARD_THEME, DEFAULT_FOOTER_THEME, CARD_BORDER_GLOW_STYLES, CARD_ADVANCED_RANGES, normalizeCardTheme, isCardBackgroundField } from '../../shared/themeCustomization.js';
 import { DEFAULT_WEBSITE_THEME, websiteFooterScene } from '../../shared/websiteTheme.js';
 import { seasonalParticleCount, winterSnowflakeCount } from '../../shared/seasonal.js';
 
@@ -149,10 +149,17 @@ test('MySQL end-to-end: edits, deletion, images, import rollback, complaint reso
     await request(app).put('/api/admin/settings').set(auth).send({ seasonal: { ...seasonal, enabled: false } }).expect(200);
     assert.equal((await request(app).get('/api/settings')).body.settings.seasonal.enabled, false);
     await request(app).put('/api/admin/settings').set(auth).send({ seasonal }).expect(200);
-    const themePatch = { websiteTheme: {...DEFAULT_WEBSITE_THEME, theme:'clay',introSpeed:'cinematic'}, cardTheme:{...DEFAULT_CARD_THEME,theme:'gold',layout:'horizontal',sizeMode:'custom',width:310,height:220},footerTheme:{...DEFAULT_FOOTER_THEME,theme:'aurora'},buttonHover:'liquid' };
+    const themePatch = { websiteTheme: {...DEFAULT_WEBSITE_THEME, theme:'clay',introSpeed:'cinematic'}, cardTheme:{...DEFAULT_CARD_THEME,theme:'gold',layout:'horizontal',sizeMode:'custom',width:310,height:220,glowStyle:'comet',glowColorMode:'custom',glowColor:'#42c8ee',glowSpeed:'fast',cardRadius:28,cardGapX:18,imageFit:'contain',imageSize:90,titleSize:20,priceColorMode:'custom',priceColor:'#e9ba31',buttonHeight:52,badgeRadius:10},footerTheme:{...DEFAULT_FOOTER_THEME,theme:'aurora'},buttonHover:'liquid' };
     await request(app).put('/api/admin/settings').set(auth).send(themePatch).expect(200);
     assert.equal((await getSettings(pool)).websiteTheme.theme,'clay');
     assert.equal((await getSettings(pool)).cardTheme.width,310);
+    assert.equal((await getSettings(pool)).cardTheme.glowStyle,'comet');
+    assert.equal((await getSettings(pool)).cardTheme.glowColorMode,'custom');
+    assert.equal((await getSettings(pool)).cardTheme.glowColor,'#42c8ee');
+    assert.equal((await getSettings(pool)).cardTheme.glowSpeed,'fast');
+    for(const key of ['cardRadius','cardGapX','imageFit','imageSize','titleSize','priceColorMode','priceColor','buttonHeight','badgeRadius'])
+      assert.equal((await getSettings(pool)).cardTheme[key],themePatch.cardTheme[key]);
+    assert.equal((await getSettings(pool)).websiteTheme.cardOverride,false);
     await request(app).put('/api/admin/settings').set(auth).send({websiteTheme:{theme:'invalid'}}).expect(400);
     const created = await request(app).post('/api/admin/services').set(auth).send({ nameEn: 'Custom', nameAr: 'اختبار', prices: { month: 7.125, year: 77 } }).expect(201);
     const id = created.body.service.id;
@@ -210,6 +217,27 @@ test('all Qatar theme choices validate and use independent, normalized defaults'
   assert.equal(websiteFooterScene({theme:'prism',footerOverride:true}),null);
   assert.throws(()=>validateSettings({websiteTheme:{theme:'fake'}}),/Invalid website theme/);
   assert.throws(()=>validateSettings({cardTheme:{width:99999}}),/Invalid cardTheme/);
+  assert.equal(CARD_BORDER_GLOW_STYLES.length,9);
+  for(const {id} of CARD_BORDER_GLOW_STYLES){
+    assert.doesNotThrow(()=>validateSettings({cardTheme:{glowStyle:id}}));
+    assert.equal(normalizeCardTheme({glowStyle:id}).glowStyle,id);
+  }
+  for(const field of ['glow','glowStrength','glowStyle','glowSpeed','glowColorMode','glowColor','width']) assert.equal(isCardBackgroundField(field),false);
+  assert.equal(isCardBackgroundField('theme'),true);
+  for(const [key,[min,max]] of Object.entries(CARD_ADVANCED_RANGES)){
+    assert.equal(isCardBackgroundField(key),false);
+    for(const value of [0,min,max])assert.doesNotThrow(()=>validateSettings({cardTheme:{[key]:value}}));
+    assert.throws(()=>validateSettings({cardTheme:{[key]:max+1}}),/Invalid cardTheme/);
+    assert.throws(()=>validateSettings({cardTheme:{[key]:-1}}),/Invalid cardTheme/);
+    assert.equal(normalizeCardTheme({})[key],0);
+  }
+  assert.doesNotThrow(()=>validateSettings({cardTheme:{imageFit:'cover',textAlign:'right',textColorMode:'custom',textColor:'#ccaa33',priceColorMode:'custom',priceColor:'#ffccbb',buttonColorMode:'custom',buttonColor:'#112233'}}));
+  assert.throws(()=>validateSettings({cardTheme:{imageFit:'stretch'}}),/Invalid cardTheme/);
+  assert.throws(()=>validateSettings({cardTheme:{textAlign:'justify'}}),/Invalid cardTheme/);
+  assert.throws(()=>validateSettings({cardTheme:{buttonColor:'url(foo)'}}),/Invalid cardTheme/);
+  assert.equal(normalizeCardTheme({glow:false}).glow,false);
+  assert.equal(normalizeCardTheme({glow:false}).glowStyle,'orbit');
+  for(const cardTheme of [{glowStyle:'fake'},{glowSpeed:'turbo'},{glowColorMode:'brand'},{glowColor:'red'}]) assert.throws(()=>validateSettings({cardTheme}),/Invalid cardTheme/);
   assert.throws(()=>validateSettings({buttonHover:'fake'}),/Invalid button hover/);
   const service = validateService({ nameEn:'Offer',prices:{month:11,year:20},popular:'true',offerType:'newYear',offerExpiresAt:'2099-01-01T00:00:00Z' });
   assert.equal(service.popular,true); assert.equal(service.offerType,'newYear'); assert.equal(service.prices.month,11);

@@ -5,6 +5,7 @@ import { useSettings } from "../context/SettingsContext.jsx";
 import { normalizeCardTheme } from "@shared/themeCustomization.js";
 import { cardAppearance } from "../lib/themeAppearance.js";
 import ServiceIcon from "./ServiceIcon.jsx";
+import CardBorderGlow from "./CardBorderGlow.jsx";
 import OfferBadge from "./OfferBadge.jsx";
 import { isOutOfStock } from "../data/catalog.js";
 import { isActiveOffer, isExpiredOffer } from "@shared/offers.js";
@@ -81,6 +82,7 @@ export default function ServiceCard({ service, lang, t, onViewPlans, themeOverri
       data-card-appearance={independent ? "independent" : "matched"}
       style={{ ...themeStyle, "--brand": service.accent || "#168bff" }}
     >
+      <CardBorderGlow theme={theme}/>
       <CardAtmosphere service={service} />
       {stacked && (service.popular || statusBadge) ? (
         <div className="service-badge-stack">
