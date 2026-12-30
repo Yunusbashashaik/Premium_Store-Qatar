@@ -29,10 +29,15 @@ function CardAtmosphere({ service }) {
   </svg>;
 }
 
-export default function ServiceCard({ service, lang, t, onViewPlans, themeOverride, preview = false }) {
+export default function ServiceCard({ service, lang, t, onViewPlans, themeOverride, independentAppearance, preview = false }) {
   const { settings } = useSettings();
   const theme = normalizeCardTheme(themeOverride ?? settings.cardTheme);
+  // An old no-op save could set cardOverride even when the entire Original card
+  // configuration still equals its defaults. Render the modern Original design
+  // in that case, without discarding the stored override or geometry.
+  const requestedIndependent = independentAppearance ?? Boolean(settings.websiteTheme?.cardOverride);
   const { style: themeStyle, ...themeAttributes } = cardAppearance(theme);
+  const independent = requestedIndependent && (settings.websiteTheme?.theme !== "original" || themeAttributes["data-card-custom"] === "true");
   const [now, setNow] = useState(() => Date.now());
   const name = lang === "ar" ? service.nameAr : service.nameEn;
   const type =
@@ -73,6 +78,7 @@ export default function ServiceCard({ service, lang, t, onViewPlans, themeOverri
       className={`card service-card neon-subscription${oos ? " service-card--oos" : ""}${offer ? " service-card--offer" : ""}`}
       id={preview ? undefined : service.id}
       {...themeAttributes}
+      data-card-appearance={independent ? "independent" : "matched"}
       style={{ ...themeStyle, "--brand": service.accent || "#168bff" }}
     >
       <CardAtmosphere service={service} />

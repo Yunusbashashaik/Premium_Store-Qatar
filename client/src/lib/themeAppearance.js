@@ -23,6 +23,8 @@ export function cardAppearance(value) {
       "--theme-card-glow": theme.glowStrength / 100,
       "--theme-card-glow-radius": 3 + theme.glowStrength * 0.22 + "px",
       "--theme-card-transparency": (100-theme.transparency) / 500,
+      "--theme-card-tint": (72 - theme.transparency * .56) + "%",
+      "--theme-card-sheen": Math.min(1, theme.intensity / 100) * (0.05 + theme.brightness / 500),
     },
   };
 }

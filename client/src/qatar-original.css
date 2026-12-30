@@ -157,35 +157,35 @@ html:not([data-website-theme]) .home-main :is(.catalog-note,.catalog-empty){colo
 /* The Original website now follows its own Golden Silk palette, just like the
    other seven full-site themes. An explicit independent override restores the
    previously saved card styling without touching dimensions or product data. */
-html:not([data-website-theme]):not([data-website-card-override="true"]) body .home-main .card.service-card.neon-subscription{
+html:not([data-website-theme]) body :is(.home-main,.theme-preview-grid) .card.service-card.neon-subscription[data-card-appearance="matched"]{
   --neon:#d4af37;--liquid:#d4af37;--soft:#d4af37;
   background:radial-gradient(ellipse at 95% 0%,#a47c3740,transparent 60%),linear-gradient(145deg,#2d2416,#100e0b 52%,#21170d)!important;
   border:1px solid #d4af3778!important;border-radius:22px!important;
   box-shadow:inset 0 1px 1px #fff3c747,inset 0 0 18px #d4af3715,0 6px 18px #0008!important;
   color:#fff5e3!important;
 }
-html:not([data-website-theme]):not([data-website-card-override="true"]) body .home-main .card.service-card.neon-subscription::before{
+html:not([data-website-theme]) body :is(.home-main,.theme-preview-grid) .card.service-card.neon-subscription[data-card-appearance="matched"]::before{
   inset:0!important;width:100%!important;height:100%!important;translate:none!important;rotate:none!important;
   transform:none!important;animation:none!important;filter:none!important;box-shadow:none!important;border:0!important;
-  background:radial-gradient(ellipse 125% 56% at 1% -4%,transparent 90%,#ffe1a354 93%,transparent 97%),radial-gradient(ellipse 140% 60% at 100% 110%,transparent 88%,#d4af373b 94%,transparent 98%),linear-gradient(150deg,#ffffff0e,transparent 40%,#d4af370d)!important;
+  background:linear-gradient(150deg,#fff5d514,transparent 28%,transparent 72%,#d4af370c)!important;
   opacity:1!important;
 }
-html:not([data-website-theme]):not([data-website-card-override="true"]) body .home-main .card.service-card.neon-subscription::after{display:none!important;}
-html:not([data-website-theme]):not([data-website-card-override="true"]) .home-main .service-card :is(.service-card-name,.price-tag){
+html:not([data-website-theme]) body :is(.home-main,.theme-preview-grid) .card.service-card.neon-subscription[data-card-appearance="matched"]::after{display:none!important;}
+html:not([data-website-theme]) :is(.home-main,.theme-preview-grid) .service-card[data-card-appearance="matched"] :is(.service-card-name,.price-tag){
   color:#fff4df!important;text-shadow:none!important;
 }
-html:not([data-website-theme]):not([data-website-card-override="true"]) .home-main .service-card :is(.service-card-type,.service-price-label,.service-price-meta){
+html:not([data-website-theme]) :is(.home-main,.theme-preview-grid) .service-card[data-card-appearance="matched"] :is(.service-card-type,.service-price-label,.service-price-meta){
   color:#d6c7ad!important;text-shadow:none!important;
 }
-html:not([data-website-theme]):not([data-website-card-override="true"]) .home-main .service-card .price-tag{color:#f0d78c!important;}
-html:not([data-website-theme]):not([data-website-card-override="true"]) body .home-main .card.service-card.neon-subscription .service-icon-mark{
+html:not([data-website-theme]) :is(.home-main,.theme-preview-grid) .service-card[data-card-appearance="matched"] .price-tag{color:#f0d78c!important;}
+html:not([data-website-theme]) body :is(.home-main,.theme-preview-grid) .card.service-card.neon-subscription[data-card-appearance="matched"] .service-icon-mark{
   border-color:#d4af3780!important;box-shadow:0 3px 12px #0008,0 0 8px #d4af3730!important;
 }
-html:not([data-website-theme]):not([data-website-card-override="true"]) body .home-main .card.service-card.neon-subscription .btn.btn-view-plans:not(:disabled):not([data-button-hover="liquid"]){
+html:not([data-website-theme]) body :is(.home-main,.theme-preview-grid) .card.service-card.neon-subscription[data-card-appearance="matched"] .btn.btn-view-plans:not(:disabled):not([data-button-hover="liquid"]){
   background:linear-gradient(135deg,#f1d894,#b18a36)!important;color:#17120a!important;border:1px solid #f0d78c!important;
   border-radius:999px!important;box-shadow:inset 0 1px 1px #fff8d699,0 3px 10px #d4af372b!important;
 }
-html:not([data-website-theme]):not([data-website-card-override="true"]) body .home-main .card.service-card.neon-subscription .btn.btn-view-plans:disabled{
+html:not([data-website-theme]) body :is(.home-main,.theme-preview-grid) .card.service-card.neon-subscription[data-card-appearance="matched"] .btn.btn-view-plans:disabled{
   background:#28241e!important;color:#e1d3b8!important;border-color:#77684b!important;box-shadow:none!important;
 }
 
@@ -221,7 +221,7 @@ html:not([data-website-theme]) .subscription-plan-glass .btn-add-cart:not(:disab
   --coherence-ink:#fff4df;
   --coherence-muted:#d6c7ad;
   --coherence-border:#d4af3778;
-  --coherence-card-blur:12px;
+  --coherence-card-blur:18px;
 }
 html[data-website-theme] {
   --coherence-bg:var(--t-bg);
@@ -234,30 +234,31 @@ html[data-website-theme] {
   --coherence-border:var(--t-border);
 }
 @media(max-width:720px) {
-  :root {--coherence-card-blur:7px;}
+  :root {--coherence-card-blur:11px;}
 }
 
 /* A quiet, same-theme wallpaper backdrop is visible through genuinely
    translucent cards. The wallpaper is already loaded by the hero, is not
    fixed or animated, and the blur never animates, keeping scroll smooth. */
 html[data-website-theme] body .home-main .catalog-band,
-html:not([data-website-theme]) body .home-main .catalog-band {
+html:not([data-website-theme]) body .home-main .catalog-band,
+html body .theme-preview-grid {
   background-color:var(--coherence-bg)!important;
-  background-image:linear-gradient(155deg,color-mix(in srgb,var(--coherence-bg) 82%,transparent),color-mix(in srgb,var(--coherence-panel) 75%,transparent) 50%,color-mix(in srgb,var(--coherence-bg) 85%,transparent)),var(--wallpaper-image)!important;
+  background-image:linear-gradient(155deg,color-mix(in srgb,var(--coherence-bg) 48%,transparent),color-mix(in srgb,var(--coherence-panel) 42%,transparent) 50%,color-mix(in srgb,var(--coherence-bg) 54%,transparent)),var(--wallpaper-image)!important;
   background-size:100% 100%,max(720px,100%) auto!important;
   background-position:center top,center top!important;
   background-repeat:no-repeat,repeat-y!important;
   background-attachment:scroll!important;
 }
-html[data-website-theme]:not([data-website-card-override="true"]) body .home-main .card.service-card.neon-subscription,
-html:not([data-website-theme]):not([data-website-card-override="true"]) body .home-main .card.service-card.neon-subscription {
+html[data-website-theme] body :is(.home-main,.theme-preview-grid) .card.service-card.neon-subscription[data-card-appearance="matched"],
+html:not([data-website-theme]) body :is(.home-main,.theme-preview-grid) .card.service-card.neon-subscription[data-card-appearance="matched"] {
   background-color:transparent!important;
-  background-image:radial-gradient(ellipse at 95% 0%,color-mix(in srgb,var(--coherence-accent) 20%,transparent),transparent 65%),linear-gradient(145deg,color-mix(in srgb,var(--coherence-panel) 76%,transparent),color-mix(in srgb,var(--coherence-bg) 68%,transparent) 52%,color-mix(in srgb,var(--coherence-panel2) 78%,transparent))!important;
+  background-image:radial-gradient(ellipse at 95% 0%,color-mix(in srgb,var(--coherence-accent) 12%,transparent),transparent 65%),linear-gradient(145deg,color-mix(in srgb,var(--coherence-panel) 41%,transparent),color-mix(in srgb,var(--coherence-bg) 63%,transparent) 52%,color-mix(in srgb,var(--coherence-panel2) 46%,transparent))!important;
   background-clip:padding-box!important;
   -webkit-backdrop-filter:blur(var(--coherence-card-blur)) saturate(1.08)!important;
   backdrop-filter:blur(var(--coherence-card-blur)) saturate(1.08)!important;
 }
-html[data-website-theme="prism"]:not([data-website-card-override="true"]) body .home-main .card.service-card.neon-subscription{
+html[data-website-theme="prism"] body :is(.home-main,.theme-preview-grid) .card.service-card.neon-subscription[data-card-appearance="matched"]{
   border-color:var(--coherence-border)!important;
 }
 
@@ -310,3 +311,47 @@ html:not([data-website-theme]):not([data-website-footer-override="true"]) body f
 html:not([data-website-theme]):not([data-website-footer-override="true"]) body footer.site-footer .footer-grid :is(.footer-meta-line,.footer-contact-block,.footer-phones,.footer-email,.developer-credit) {color:var(--coherence-muted)!important;}
 html:not([data-website-theme]):not([data-website-footer-override="true"]) body footer.site-footer .footer-grid :is(.footer-meta-line a,.footer-phones a,.footer-email a){color:var(--coherence-secondary)!important;}
 html:not([data-website-theme]):not([data-website-footer-override="true"]) body footer.site-footer .footer-brand-block .social-link{background:var(--proposal-glass)!important;border-color:var(--proposal-border)!important;box-shadow:var(--proposal-shadow)!important;}
+
+/* Shared storefront/editor stage: glass samples use the same wallpaper, not
+   the opaque admin control-panel fill, without touching the site's hero. */
+html body .theme-preview-grid {
+  padding:.85rem;border-radius:20px;overflow:hidden;
+  border:1px solid var(--coherence-border);isolation:isolate;
+}
+html body :is(.home-main,.theme-preview-grid) .card.service-card.neon-subscription[data-card-appearance="independent"]{
+  --independent-glass-tint:color-mix(in srgb,var(--theme-card-primary) var(--theme-card-brightness),#100f16);
+  --independent-blur:var(--theme-card-blur);
+  background:linear-gradient(145deg,
+    color-mix(in srgb,var(--independent-glass-tint) var(--theme-card-tint),transparent),
+    color-mix(in srgb,#121019 var(--theme-card-tint),transparent) 52%,
+    color-mix(in srgb,color-mix(in srgb,var(--theme-card-secondary) 18%,#100f16) var(--theme-card-tint),transparent))!important;
+  background-clip:padding-box!important;
+  -webkit-backdrop-filter:blur(var(--independent-blur)) saturate(1.1)!important;
+  backdrop-filter:blur(var(--independent-blur)) saturate(1.1)!important;
+  border-radius:22px!important;color:#fff5e8!important;
+}
+html body :is(.home-main,.theme-preview-grid) .card.service-card.neon-subscription[data-card-appearance="independent"][data-card-theme="original"] {
+  --independent-glass-tint:color-mix(in srgb,var(--theme-card-primary) 18%,var(--coherence-panel));
+  border-color:color-mix(in srgb,var(--coherence-accent) 50%,var(--theme-card-accent))!important;
+}
+html body :is(.home-main,.theme-preview-grid) .card.service-card.neon-subscription[data-card-appearance="independent"]::before{
+  opacity:var(--theme-card-sheen)!important;
+}
+html body :is(.home-main,.theme-preview-grid) .card.service-card.neon-subscription[data-card-appearance="independent"]::after{
+  display:none!important;
+}
+html body :is(.home-main,.theme-preview-grid) .card.service-card.neon-subscription[data-card-appearance="independent"] :is(.service-card-name,.price-tag){color:#fff5e8!important;text-shadow:0 1px 3px #0008!important;}
+html body :is(.home-main,.theme-preview-grid) .card.service-card.neon-subscription[data-card-appearance="independent"] :is(.service-card-type,.service-price-label,.service-price-meta){color:#f0e7de!important;text-shadow:0 1px 3px #0008!important;}
+html body :is(.home-main,.theme-preview-grid) .card.service-card.neon-subscription[data-card-appearance="independent"] .btn-view-plans:not(:disabled):not([data-button-hover="liquid"]){color:#fff!important;}
+html body :is(.home-main,.theme-preview-grid) .card.service-card.neon-subscription[data-card-appearance="independent"][data-card-theme="original"][data-card-button="gradient"] .btn-view-plans:not(:disabled):not([data-button-hover="liquid"]){
+  background:linear-gradient(135deg,color-mix(in srgb,var(--theme-card-accent) 23%,var(--coherence-secondary)),color-mix(in srgb,var(--theme-card-accent) 35%,var(--coherence-accent)))!important;
+  color:#19140d!important;
+}
+@media(max-width:720px){
+  html body :is(.home-main,.theme-preview-grid) .card.service-card.neon-subscription[data-card-appearance="independent"]{
+    --independent-blur:min(14px,var(--theme-card-blur));
+  }
+}
+
+/* The same catalog layout class in the editor also gets the same decorative layer. */
+html body :is(.home-main,.theme-preview-grid) .card.service-card.neon-subscription[data-card-appearance]::before{display:block!important;}
