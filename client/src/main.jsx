@@ -17,6 +17,7 @@ import "./card-border-glow.css";
 import "./card-advanced.css";
 import "./advanced-website-design.css";
 import "./advanced-design-editor.css";
+import "./scroll-performance.css";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

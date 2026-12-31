@@ -1,0 +1,22 @@
+/* Keep glass compositing stable while scrolling; pause decorative animation only. */
+html[data-active-scroll] .subscription-border-glow::before,
+html[data-active-scroll] .card.service-card::before,
+html[data-active-scroll] .card-atmosphere *,
+html[data-active-scroll] .service-offer-badge,
+html[data-active-scroll] :is(.site-header .brand-logo,.site-footer .logo-footer) .brand-mark-wrap::after,
+html[data-active-scroll] .site-footer::before,
+html[data-active-scroll] .site-footer :is(.custom-footer-atmosphere,.website-footer-atmosphere) *,
+html[data-active-scroll] .site-footer .footer-developer-name,
+html body .site-footer[data-footer-offscreen="true"]::before,
+html body .site-footer[data-footer-offscreen="true"] :is(.custom-footer-atmosphere,.website-footer-atmosphere) *,
+html body .site-footer[data-footer-offscreen="true"] .footer-developer-name,
+html body .site-footer[data-footer-offscreen="true"] .brand-mark-wrap::after {
+  animation-play-state:paused!important;
+}
+
+/* A masked rotating gradient can allocate a large compositing layer even while
+   paused. Only retain decorative halo/ring when its card is near the viewport.
+   Hide no content; the card's own rounded border remains. */
+html body .home-main .service-card[data-card-offscreen="true"] > :is(.subscription-border-glow,.subscription-border-halo) {
+  visibility:hidden;
+}

@@ -221,7 +221,8 @@ html:not([data-website-theme]) .subscription-plan-glass .btn-add-cart:not(:disab
   --coherence-ink:#fff4df;
   --coherence-muted:#d6c7ad;
   --coherence-border:#d4af3778;
-  --coherence-card-blur:18px;
+  /* Keep the clean abstract stage frosted at a lower stable raster cost. */
+  --coherence-card-blur:10px;
 }
 html[data-website-theme] {
   --coherence-bg:var(--t-bg);
@@ -234,7 +235,7 @@ html[data-website-theme] {
   --coherence-border:var(--t-border);
 }
 @media(max-width:720px) {
-  :root {--coherence-card-blur:11px;}
+  :root {--coherence-card-blur:8px;}
 }
 
 /* Catalog and live card samples share a clean, image-free palette stage.

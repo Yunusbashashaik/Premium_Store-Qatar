@@ -116,7 +116,7 @@ export default function SeasonalEffect() {
 
     function draw(now) {
       frame = null;
-      if (document.hidden || motion.matches) return;
+      if (document.hidden || motion.matches || document.documentElement.hasAttribute("data-active-scroll")) return;
       // Frame-rate-independent animation; never jump after a stalled/background tab.
       const dt = previous === null ? 0 : Math.min((now - previous) / 1000, 0.05) * factor;
       previous = now;
@@ -159,17 +159,19 @@ export default function SeasonalEffect() {
       frame = null;
       previous = null;
       if (document.hidden || motion.matches) ctx.clearRect(0, 0, width, height);
-      else frame = window.requestAnimationFrame(draw);
+      else if (!document.documentElement.hasAttribute("data-active-scroll")) frame = window.requestAnimationFrame(draw);
     }
 
     resize();
     syncMotion();
     window.addEventListener("resize", resize);
+    window.addEventListener("storefront:scroll-motion", syncMotion);
     document.addEventListener("visibilitychange", syncMotion);
     motion.addEventListener("change", syncMotion);
     return () => {
       if (frame !== null) window.cancelAnimationFrame(frame);
       window.removeEventListener("resize", resize);
+      window.removeEventListener("storefront:scroll-motion", syncMotion);
       document.removeEventListener("visibilitychange", syncMotion);
       motion.removeEventListener("change", syncMotion);
       ctx.clearRect(0, 0, width, height);

@@ -57,17 +57,33 @@ export default function useScrollMotion(rootRef) {
     const resize = typeof ResizeObserver === "function" ? new ResizeObserver(resizeHeader) : null;
     if (header) resize?.observe(header);
     let past;
+    let scrollIdle;
+    const scrollState = active => {
+      if (document.documentElement.hasAttribute("data-active-scroll") === active) return;
+      document.documentElement.toggleAttribute("data-active-scroll", active);
+      window.dispatchEvent(new Event("storefront:scroll-motion"));
+    };
     const onScroll = () => {
       const next = window.scrollY > 0;
       if (past !== next) { past = next; header?.classList.toggle("is-scrolled", next); }
     };
     onScroll();
-    window.addEventListener("scroll", onScroll, { passive:true });
+    const onScrollActivity = () => {
+      onScroll();
+      scrollState(true);
+      clearTimeout(scrollIdle);
+      scrollIdle = setTimeout(() => scrollState(false), 400);
+    };
+    window.addEventListener("scroll", onScrollActivity, { passive:true });
     return () => {
       reveal?.disconnect(); viewport?.disconnect(); resize?.disconnect(); mutations.disconnect();
       observed.forEach(el=>delete el.dataset.cardOffscreen); observed.clear();
       reduced.removeEventListener("change",onMotionChange);
-      window.removeEventListener("scroll",onScroll);
+      window.removeEventListener("scroll",onScrollActivity);
+      clearTimeout(scrollIdle);
+      scrollState(false);
+      footerObserver?.disconnect();
+      if (footer) delete footer.dataset.footerOffscreen;
     };
   }, [rootRef]);
 }
